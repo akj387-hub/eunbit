@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>은빛도담 의상</title>
+<title>은빛도담 의상신청</title>
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -127,7 +127,7 @@ function swrGet() { try { var o = JSON.parse(localStorage.getItem(SW) || "null")
 function swrSet(d) { try { localStorage.setItem(SW, JSON.stringify({ t: tokGet(), d: d })); } catch (e) {} }
 try { rpc("__ping", []).catch(function () {}); } catch (e) {}
 
-var S = { token: tokGet(), b: null, grp: "", tab: "submit", pend: {}, photos: {}, busy: {} };
+var S = { token: tokGet(), b: null, grp: "", tab: "submit", pend: {}, photos: {}, busy: {}, editing: {} };
 var $app = document.getElementById("app");
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]; }); }
 function toast(msg, ms) { var t = document.getElementById("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(function () { t.hidden = true; }, ms || 2600); }
@@ -149,7 +149,7 @@ function doLogout(silent) {
 
 /* ---------- 로그인 ---------- */
 function renderLogin() {
-  $app.innerHTML = '<div class="login"><form class="login-card" id="lf"><h1>의상</h1><p class="muted">은빛도담어린이집 · 가족축제 의상 신청</p>' +
+  $app.innerHTML = '<div class="login"><form class="login-card" id="lf"><h1>의상신청</h1><p class="muted">은빛도담어린이집 · 가족축제 의상 신청</p>' +
     '<input class="code-input" id="code" type="password" autocomplete="off" placeholder="코드" aria-label="코드"><p class="err" id="err"></p>' +
     '<button class="btn block" id="lb" type="submit">들어가기</button><p class="muted small">연차달력·일당직표와 같은 내 코드를 써요.</p></form></div>';
   $("lf").onsubmit = async function (ev) {
@@ -222,7 +222,7 @@ function renderSubmit() {
   var b = S.b, g = curGroup();
   var h = "";
   if (b.closed) h += '<p class="note">접수가 끝났어요. ' + (b.admin ? "(담당자는 계속 고칠 수 있어요.)" : "바꿀 일이 있으면 담당자에게 말해 주세요.") + '</p>';
-  h += '<p class="muted small">반을 고르고, 1·2·3순위 의상의 사진과 이름·번호·남녀 인원을 올려 주세요. 올린 뒤에도 다시 고칠 수 있어요.</p>';
+  h += '<p class="muted small">반을 고르고, 1·2·3순위 의상의 사진과 이름·번호·남녀 인원을 올려 주세요. 올린 뒤에는 "수정" 버튼을 눌러서 고칠 수 있어요.</p>';
   h += '<div class="chips">' + groups().map(function (x) {
     var n = [1, 2, 3].filter(function (r) { return entry(x.key, r); }).length;
     return '<button class="chip ' + (x.key === S.grp ? "on" : "") + '" data-g="' + esc(x.key) + '">' + esc(glabel(x)) + ' ' + n + '/3</button>';
@@ -235,19 +235,25 @@ function renderSubmit() {
 function drawCard(rank) {
   var g = curGroup(), b = S.b, e = entry(g.key, rank), pk = g.key + "|" + rank, p = S.pend[pk];
   var locked = b.closed && !b.admin;
+  var ed = !locked && (!e || S.editing[pk]);   // 올린 뒤에는 '수정'을 눌러야 고칠 수 있어요
   var el = $("rk" + rank); if (!el) return;
   var h = '<h3>' + rank + '순위 ' + (e ? '<span class="pill ok">올림</span>' : '<span class="pill no">아직</span>') + '</h3>';
   h += '<div class="pick" id="pk' + rank + '">' + (p ? '<img src="' + p.url + '" alt="">' : (e ? '<span class="muted small">불러오는 중…</span>' : '＋ 사진 올리기<br><span class="small muted">카메라 또는 앨범</span>')) +
-    (locked ? "" : '<input type="file" accept="image/*" id="fi' + rank + '">') + '</div>';
-  h += '<label class="f">의상 이름<input type="text" id="n' + rank + '" value="' + esc(e ? e.name : "") + '" placeholder="예) 팅커벨" ' + (locked ? "disabled" : "") + '></label>';
-  h += '<label class="f">의상 번호<input type="text" id="u' + rank + '" value="' + esc(e ? e.num : "") + '" placeholder="예) Y1358, Y1359" ' + (locked ? "disabled" : "") + '></label>';
-  h += '<div class="grid2"><label class="f">남 인원 (명)<input type="number" inputmode="numeric" min="0" id="m' + rank + '" value="' + esc(e ? e.m : "") + '" ' + (locked ? "disabled" : "") + '></label>' +
-    '<label class="f">여 인원 (명)<input type="number" inputmode="numeric" min="0" id="f' + rank + '" value="' + esc(e ? e.f : "") + '" ' + (locked ? "disabled" : "") + '></label></div>';
+    (ed ? '<input type="file" accept="image/*" id="fi' + rank + '">' : "") + '</div>';
+  if (ed) {
+    h += '<label class="f">의상 이름<input type="text" id="n' + rank + '" value="' + esc(e ? e.name : "") + '" placeholder="예) 팅커벨"></label>';
+    h += '<label class="f">의상 번호<input type="text" id="u' + rank + '" value="' + esc(e ? e.num : "") + '" placeholder="예) Y1358, Y1359"></label>';
+    h += '<div class="grid2"><label class="f">남 인원 (명)<input type="number" inputmode="numeric" min="0" id="m' + rank + '" value="' + esc(e ? e.m : "") + '"></label>' +
+      '<label class="f">여 인원 (명)<input type="number" inputmode="numeric" min="0" id="f' + rank + '" value="' + esc(e ? e.f : "") + '"></label></div>';
+  } else {
+    h += '<div><b>' + esc(e ? e.name : "") + '</b>' + (e && e.num ? ' <span class="muted">(' + esc(e.num) + ')</span>' : "") + '</div><div>남 ' + esc(e ? e.m : 0) + '명 · 여 ' + esc(e ? e.f : 0) + '명</div>';
+  }
   if (e) h += '<p class="muted small">' + esc(e.who) + ' 선생님이 ' + esc(String(e.at).slice(0, 16)) + '에 올림</p>';
-  if (!locked) h += '<div class="row"><button class="btn" id="sv' + rank + '">' + (e ? "고치기" : "올리기") + '</button>' + (e ? '<button class="btn line" id="dl' + rank + '">지우기</button>' : "") + '</div>';
+  if (ed) h += '<div class="row"><button class="btn" id="sv' + rank + '">' + (e ? "수정 저장" : "올리기") + '</button>' + (e ? '<button class="btn line" id="cn' + rank + '">취소</button><button class="btn line" id="dl' + rank + '">지우기</button>' : "") + '</div>';
+  else if (e && !locked) h += '<button class="btn line" id="ed' + rank + '">수정</button>';
   el.innerHTML = h;
   if (e && !p) photo(e.fileId).then(function (u) { var d = $("pk" + rank); if (d && u && !S.pend[pk] && curGroup().key === g.key) { var im = new Image(); im.src = u; d.insertBefore(im, d.firstChild); var s = d.querySelector("span"); if (s) s.remove(); } });
-  if (locked) return;
+  if (!ed) { if (e && !locked) $("ed" + rank).onclick = function () { S.editing[pk] = true; drawCard(rank); }; return; }
   $("fi" + rank).onchange = async function (ev) {
     var f = ev.target.files && ev.target.files[0]; if (!f) return;
     try { S.pend[pk] = await prepPhoto(f); var keep = { n: $("n" + rank).value, u: $("u" + rank).value, m: $("m" + rank).value, f: $("f" + rank).value }; drawCard(rank); $("n" + rank).value = keep.n; $("u" + rank).value = keep.u; $("m" + rank).value = keep.m; $("f" + rank).value = keep.f; }
@@ -258,16 +264,19 @@ function drawCard(rank) {
     var name = $("n" + rank).value.trim();
     if (!e && !p) { toast("사진을 먼저 올려 주세요."); return; }
     if (!name) { toast("의상 이름을 적어 주세요."); return; }
-    btn.disabled = true; btn.textContent = "올리는 중…";
+    btn.disabled = true; btn.textContent = "저장 중…";
     try {
       await call("costumeSave", g.key, rank, name, $("u" + rank).value.trim(), $("m" + rank).value, $("f" + rank).value, p ? "image/jpeg" : "", p ? p.b64 : "");
-      delete S.pend[pk]; await reload(); toast("올렸어요 ✓"); renderSubmit();
-    } catch (err) { toast(errMsg(err), 4000); btn.disabled = false; btn.textContent = e ? "고치기" : "올리기"; }
+      delete S.pend[pk]; delete S.editing[pk]; await reload(); toast("저장했어요 ✓"); renderSubmit();
+    } catch (err) { toast(errMsg(err), 4000); btn.disabled = false; btn.textContent = e ? "수정 저장" : "올리기"; }
   };
-  if (e) $("dl" + rank).onclick = async function () {
-    if (!confirm(g.key + " " + rank + "순위를 지울까요?")) return;
-    try { await call("costumeDelete", g.key, rank); delete S.pend[pk]; await reload(); toast("지웠어요"); renderSubmit(); } catch (err) { toast(errMsg(err), 4000); }
-  };
+  if (e) {
+    $("cn" + rank).onclick = function () { delete S.pend[pk]; delete S.editing[pk]; drawCard(rank); };
+    $("dl" + rank).onclick = async function () {
+      if (!confirm(g.key + " " + rank + "순위를 지울까요?")) return;
+      try { await call("costumeDelete", g.key, rank); delete S.pend[pk]; delete S.editing[pk]; await reload(); toast("지웠어요"); renderSubmit(); } catch (err) { toast(errMsg(err), 4000); }
+    };
+  }
 }
 
 /* ================= 담당자: 서류 자동 만들기 ================= */
@@ -372,8 +381,8 @@ async function docForm() {
   var b = S.b, boxes = "";
   for (var gi = 0; gi < groups().length; gi++) {
     var g = groups()[gi], c = confirmOf(g.key), u = c ? await photo(c.fileId) : "";
-    boxes += '<div class="cbox"><table><tr><td class="gl" style="width:22mm">' + esc(g.key) + '</td><td>' + (c ? "확정" : "&nbsp;") + '</td></tr>' +
-      '<tr><td class="gl">' + esc(g.label).replace("/", "/<br>") + '</td><td class="ph">' + (u ? '<img src="' + u + '" alt="">' : "&nbsp;") + '</td></tr>' +
+    boxes += '<div class="cbox"><table><tr><td class="gl" style="width:22mm">' + esc(g.label || g.key) + '</td><td>' + (c ? "확정" : "&nbsp;") + '</td></tr>' +
+      '<tr><td class="gl">' + esc(g.key) + '</td><td class="ph">' + (u ? '<img src="' + u + '" alt="">' : "&nbsp;") + '</td></tr>' +
       '<tr><td>&nbsp;</td><td class="nm">' + (c ? nm(c) + "<br>" + cnt(c) : "&nbsp;") + '</td></tr></table></div>';
   }
   var miss = groups().filter(function (g) { return !confirmOf(g.key); }).map(function (g) { return g.key; });
@@ -389,7 +398,7 @@ function docPur() {
     var c = x.c, m = Number(c.m || 0), f = Number(c.f || 0), p = Number(c.price || 0), amt = p ? p * (m + f) : 0;
     if (p) { any = true; total += amt; }
     rows += '<tr><td class="l" rowspan="2">' + nm(c) + '</td><td rowspan="2">' + esc(c.unit) + '</td><td>남 ' + m + '벌</td><td rowspan="2">' + (p ? money(p) : "") + '</td><td rowspan="2">' + (p ? money(amt) : "") + '</td>' +
-      '<td rowspan="2">' + esc(x.g.key) + ' 가족축제 의상</td><td rowspan="2">&nbsp;</td><td rowspan="2">&nbsp;</td></tr><tr><td>여 ' + f + '벌</td></tr>';
+      '<td rowspan="2">' + esc(x.g.label || x.g.key) + ' 가족축제 의상</td><td rowspan="2">&nbsp;</td><td rowspan="2">&nbsp;</td></tr><tr><td>여 ' + f + '벌</td></tr>';
     used += 2;
   });
   for (var i = used; i < 13; i++) rows += '<tr class="em"><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>';
