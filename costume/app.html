@@ -182,30 +182,46 @@ function glabel(g) { return g.key + (g.label ? " · " + g.label : ""); }
 function entry(grp, rank) { return S.b.entries.filter(function (e) { return e.grp === grp && e.rank === rank; })[0]; }
 function confirmOf(grp) { return (S.b.confirms || []).filter(function (c) { return c.grp === grp; })[0]; }
 function curGroup() { var g = groups().filter(function (x) { return x.key === S.grp; })[0]; return g || groups()[0]; }
+// 사진은 한 번 받으면 이 기기에 저장해 두고 다음부터는 바로 보여 줘요 (사진 번호가 바뀌면 새로 받아요)
+var DBP = null;
+function dbOpen() {
+  if (DBP) return DBP;
+  DBP = new Promise(function (res) {
+    try { var q = indexedDB.open("costume-photos", 1); q.onupgradeneeded = function () { q.result.createObjectStore("p"); }; q.onsuccess = function () { res(q.result); }; q.onerror = function () { res(null); }; } catch (e) { res(null); }
+  });
+  return DBP;
+}
+function dbGet(k) { return dbOpen().then(function (db) { return new Promise(function (res) { if (!db) return res(""); try { var r = db.transaction("p").objectStore("p").get(k); r.onsuccess = function () { res(r.result || ""); }; r.onerror = function () { res(""); }; } catch (e) { res(""); } }); }); }
+function dbPut(k, v) { dbOpen().then(function (db) { try { if (db) db.transaction("p", "readwrite").objectStore("p").put(v, k); } catch (e) {} }); }
 function photo(fileId) {
   if (!fileId) return Promise.resolve("");
   if (S.photos[fileId]) return S.photos[fileId];
-  S.photos[fileId] = call("costumePhoto", fileId).then(function (r) { return "data:" + r.mime + ";base64," + r.b64; }).catch(function () { delete S.photos[fileId]; return ""; });
+  S.photos[fileId] = dbGet(fileId).then(function (hit) {
+    if (hit) return hit;
+    return call("costumePhoto", fileId).then(function (r) { var u = "data:" + r.mime + ";base64," + r.b64; dbPut(fileId, u); return u; });
+  }).catch(function () { delete S.photos[fileId]; return ""; });
   return S.photos[fileId];
 }
+// 화면이 뜨면 모든 사진을 미리 받아 둬요
+function prefetch() { try { S.b.entries.forEach(function (e) { photo(e.fileId); }); } catch (e) {} }
 function loadImg(file) {
   if (window.createImageBitmap) { return createImageBitmap(file).catch(function () { return viaImg(file); }); }
   return viaImg(file);
 }
 function viaImg(file) { return new Promise(function (res, rej) { var u = URL.createObjectURL(file), im = new Image(); im.onload = function () { res(im); }; im.onerror = rej; im.src = u; }); }
-// 사진은 긴 쪽 1400px JPG로 줄여서 올려요
+// 사진은 긴 쪽 1000px JPG로 줄여서 올려요
 async function prepPhoto(file) {
   var im = await loadImg(file);
-  var w0 = im.width || im.naturalWidth, h0 = im.height || im.naturalHeight, k = Math.min(1, 1400 / Math.max(w0, h0));
+  var w0 = im.width || im.naturalWidth, h0 = im.height || im.naturalHeight, k = Math.min(1, 1000 / Math.max(w0, h0));
   var c = document.createElement("canvas"); c.width = Math.round(w0 * k); c.height = Math.round(h0 * k);
   var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
-  var url = c.toDataURL("image/jpeg", 0.85);
+  var url = c.toDataURL("image/jpeg", 0.8);
   return { url: url, b64: url.split(",")[1] };
 }
 
 /* ---------- 메인 ---------- */
 function render() {
-  var b = S.b;
+  var b = S.b; prefetch();
   if (!S.grp || !groups().some(function (g) { return g.key === S.grp; })) S.grp = groups()[0] ? groups()[0].key : "";
   if (S.tab === "docs" && !b.admin) S.tab = "submit";
   var h = '<div class="wrap"><div class="top"><div><div class="who">' + esc(b.name) + ' 선생님</div><div class="muted small">가족축제 의상 신청</div></div><button class="btn line sm" id="lo">나가기</button></div>';
