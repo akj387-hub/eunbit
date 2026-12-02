@@ -149,7 +149,7 @@ function doLogout(silent) {
 
 /* ---------- 로그인 ---------- */
 function renderLogin() {
-  $app.innerHTML = '<div class="login"><form class="login-card" id="lf"><h1>의상신청</h1><p class="muted">은빛도담어린이집 · 가족축제 의상 신청</p>' +
+  $app.innerHTML = '<div class="login"><form class="login-card" id="lf"><h1>의상신청</h1><p class="muted">은빛도담어린이집 · 26년 수료졸업발표회 의상 신청</p>' +
     '<input class="code-input" id="code" type="password" autocomplete="off" placeholder="코드" aria-label="코드"><p class="err" id="err"></p>' +
     '<button class="btn block" id="lb" type="submit">들어가기</button><p class="muted small">연차달력·일당직표와 같은 내 코드를 써요.</p></form></div>';
   $("lf").onsubmit = async function (ev) {
@@ -224,7 +224,7 @@ function render() {
   var b = S.b; prefetch();
   if (!S.grp || !groups().some(function (g) { return g.key === S.grp; })) S.grp = groups()[0] ? groups()[0].key : "";
   if (S.tab === "docs" && !b.admin) S.tab = "submit";
-  var h = '<div class="wrap"><div class="top"><div><div class="who">' + esc(b.name) + ' 선생님</div><div class="muted small">가족축제 의상 신청</div></div><button class="btn line sm" id="lo">나가기</button></div>';
+  var h = '<div class="wrap"><div class="top"><div><div class="who">' + esc(b.name) + ' 선생님</div><div class="muted small">26년 수료졸업발표회 의상 신청</div></div><button class="btn line sm" id="lo">나가기</button></div>';
   if (b.admin) h += '<div class="tabs"><button data-t="submit" class="' + (S.tab === "submit" ? "on" : "") + '">신청</button><button data-t="docs" class="' + (S.tab === "docs" ? "on" : "") + '">서류 자동 만들기</button></div>';
   h += '<div id="body"></div></div>';
   $app.innerHTML = h;
@@ -300,7 +300,7 @@ function renderDocs() {
   var b = S.b, h = "";
   h += '<div class="card"><h3>접수·행사 정보</h3>' +
     '<label class="tog"><input type="checkbox" id="sclosed" ' + (b.closed ? "checked" : "") + '> 선생님 접수 끝내기 (끝내면 선생님은 고칠 수 없어요)</label>' +
-    '<div class="grid2"><label class="f">가족축제 날짜<input type="text" id="sdate" value="' + esc(b.date) + '" placeholder="예) 1월 16일(금)"></label>' +
+    '<div class="grid2"><label class="f">26년 수료졸업발표회 날짜<input type="text" id="sdate" value="' + esc(b.date || "27년 2월 19일(금)") + '" placeholder="예) 27년 2월 19일(금)"></label>' +
     '<label class="f">시작 시간<input type="text" id="stime" value="' + esc(b.time) + '" placeholder="예) 16:30~"></label></div>' +
     '<label class="f">품의일·결재일 (구매요구서)<input type="text" id="sappr" value="' + esc(b.approve) + '" placeholder="비우면 오늘 날짜 (예: 26.12.02)"></label>' +
     '<button class="btn" id="ssave">저장</button><p class="muted small">날짜는 이번 행사에 맞게 꼭 확인해 주세요. 비워 두면 서류에 빈칸으로 나와요.</p></div>';
@@ -359,7 +359,7 @@ function drawConfirm(g) {
 /* ================= 서류(양식 그대로 인쇄 화면) ================= */
 function nm(e) { return esc(e.name) + (e.num ? "(" + esc(e.num) + ")" : ""); }
 function cnt(e) { return "남 " + esc(e.m || 0) + "개, 여 " + esc(e.f || 0) + "개"; }
-function eventLine() { return (S.b.date ? esc(S.b.date) : "&nbsp;&nbsp;&nbsp;월&nbsp;&nbsp;&nbsp;일(&nbsp;&nbsp;)"); }
+function eventLine() { return (esc(S.b.date || "27년 2월 19일(금)") ? esc(S.b.date || "27년 2월 19일(금)") : "&nbsp;&nbsp;&nbsp;월&nbsp;&nbsp;&nbsp;일(&nbsp;&nbsp;)"); }
 function todayStr() { var d = new Date(); function z(n) { return String(n).padStart(2, "0"); } return String(d.getFullYear()).slice(2) + "." + z(d.getMonth() + 1) + "." + z(d.getDate()); }
 function money(n) { return Number(n).toLocaleString("ko-KR"); }
 async function openDoc(kind) {
@@ -387,7 +387,7 @@ async function docCand() {
       rows += '<table><tr><td class="rk" rowspan="2">' + r + '순위</td><td class="ph">' + (u ? '<img src="' + u + '" alt="">' : '(없음)') + '</td></tr>' +
         '<tr><td style="height:13mm;font-size:11.5pt">' + (e ? nm(e) + "<br>" + cnt(e) : "&nbsp;") + '</td></tr></table>';
     }
-    out += '<div class="page cand"><h1>은빛도담 가족축제 의상 신청 (후보)</h1><div class="sub" style="font-size:14pt;margin-bottom:6mm">' + eventLine() + ' · 시작시간 ' + esc(b.time || "") + '</div>' +
+    out += '<div class="page cand"><h1>은빛도담 26년 수료졸업발표회 의상 신청 (후보)</h1><div class="sub" style="font-size:14pt;margin-bottom:6mm">' + eventLine() + ' · 시작시간 ' + esc(b.time || "") + '</div>' +
       '<h3 style="font-family:inherit;font-weight:700;font-size:14pt;margin:0 0 3mm">' + esc(glabel(g)) + '</h3>' + rows + '</div>';
   }
   return out;
@@ -403,7 +403,7 @@ async function docForm() {
   }
   var miss = groups().filter(function (g) { return !confirmOf(g.key); }).map(function (g) { return g.key; });
   if (miss.length) toast("확정이 아직 없는 반: " + miss.join(", "), 5000);
-  return '<div class="page"><h1>은빛도담 가족축제 ' + eventLine() + ' 의상신청서/무대설치요청</h1><div class="sub">가족축제 시작시간 ' + esc(b.time || "") + '</div><div class="cg">' + boxes + '</div></div>';
+  return '<div class="page"><h1>은빛도담 26년 수료졸업발표회 ' + eventLine() + ' 의상신청서/무대설치요청</h1><div class="sub">26년 수료졸업발표회 시작시간 ' + esc(b.time || "") + '</div><div class="cg">' + boxes + '</div></div>';
 }
 // 3) 물품구매요구서 (원본 2페이지 양식)
 function docPur() {
@@ -414,7 +414,7 @@ function docPur() {
     var c = x.c, m = Number(c.m || 0), f = Number(c.f || 0), p = Number(c.price || 0), amt = p ? p * (m + f) : 0;
     if (p) { any = true; total += amt; }
     rows += '<tr><td class="l" rowspan="2">' + nm(c) + '</td><td rowspan="2">' + esc(c.unit) + '</td><td>남 ' + m + '벌</td><td rowspan="2">' + (p ? money(p) : "") + '</td><td rowspan="2">' + (p ? money(amt) : "") + '</td>' +
-      '<td rowspan="2">' + esc(x.g.label || x.g.key) + ' 가족축제 의상</td><td rowspan="2">&nbsp;</td><td rowspan="2">&nbsp;</td></tr><tr><td>여 ' + f + '벌</td></tr>';
+      '<td rowspan="2">' + esc(x.g.label || x.g.key) + ' 26년 수료졸업발표회 의상</td><td rowspan="2">&nbsp;</td><td rowspan="2">&nbsp;</td></tr><tr><td>여 ' + f + '벌</td></tr>';
     used += 2;
   });
   for (var i = used; i < 13; i++) rows += '<tr class="em"><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>';
@@ -422,7 +422,7 @@ function docPur() {
   return '<div class="page pur"><h2>품의 및 물품구매 요구 검수조서</h2>' +
     '<div class="ap"><table><tr><th colspan="2">내부품의 물품구매요구서</th></tr><tr><th>담당</th><th>원감</th></tr><tr><td class="sg"></td><td class="sg"></td></tr></table>' +
     '<table><tr><th colspan="2">검 수</th></tr><tr><th>담당</th><th>원장</th></tr><tr><td class="sg"></td><td class="sg"></td></tr></table></div>' +
-    '<table class="big" style="margin-bottom:3mm"><tr><td class="l" style="width:68%;line-height:1.9">● 제목 : 가족축제 의상<br>● 내용 : 상기와 같은 목적으로 아래 물품을 구매하고자 하오니 검토하여 주시기 바랍니다.<br>● 품의일, 결재일 : ' + esc(ap) + '</td>' +
+    '<table class="big" style="margin-bottom:3mm"><tr><td class="l" style="width:68%;line-height:1.9">● 제목 : 26년 수료졸업발표회 의상<br>● 내용 : 상기와 같은 목적으로 아래 물품을 구매하고자 하오니 검토하여 주시기 바랍니다.<br>● 품의일, 결재일 : ' + esc(ap) + '</td>' +
     '<td class="l" style="line-height:1.9">● 검수일 :<br>● 검수자 :</td></tr></table>' +
     '<table class="big"><tr><td colspan="8" class="l" style="font-weight:700">예 상 금 액' + (any ? " : " + money(total) + "원" : "") + '</td></tr>' +
     '<tr><th style="width:23%">물품명</th><th style="width:10%">단위/색상</th><th style="width:9%">수량</th><th style="width:10%">단위 단가</th><th style="width:10%">금액</th><th style="width:16%">용도 및 사용처</th><th style="width:11%">검수확인</th><th>비고</th></tr>' + rows + '</table></div>';
