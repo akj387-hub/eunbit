@@ -238,7 +238,6 @@
 var APPS = [
   { key: "duty",  name: "일당직표",     icon: "duty/icon-192.png",  url: "https://script.google.com/macros/s/AKfycbyLwTOljK2JUnr6kCtCx1Vi-WOkoz2E-HG4BhuVwSmcsAPcwgqGjHGwe-2tc4jJdNPM0g/exec" },
   { key: "leave", name: "연차달력",     icon: "leave/icon-192.png", url: "https://script.google.com/macros/s/AKfycbz7ZXxbS_XMkyUFAIKmiibvEItlnHrmnhFNDqQn0z8viSVJVs_iXw4QLy9mwAGa7Sfz/exec" },
-  { key: "edu",   name: "교사교육관리", icon: "edu/icon-192.png",   url: "https://script.google.com/macros/s/AKfycbwWplTIDGou6a_Qe9wM7oMIAAknPgLf-0GGtgKJj51bYrrOI44T8libt49dszLiE96q/exec", q: "app=edu", adminOnly: true },
   { key: "cert",  name: "이수증올리기", icon: "cert/icon-192.png",  url: "https://script.google.com/macros/s/AKfycbwWplTIDGou6a_Qe9wM7oMIAAknPgLf-0GGtgKJj51bYrrOI44T8libt49dszLiE96q/exec" },
   { key: "costume", name: "의상신청", icon: "costume/icon-192.png", noLogin: true }
 ];
@@ -255,8 +254,7 @@ function call(app, params) {
 function loggedIn() { return APPS.some(function (a) { return T[a.key]; }); }
 function render() {
   $("grid").innerHTML = APPS.map(function (a) {
-    var off = a.adminOnly && T.noedu;
-    return '<button class="tile' + (off ? " off" : "") + '" data-k="' + a.key + '"><img src="' + a.icon + '" alt=""><span>' + a.name + '</span>' + (a.adminOnly ? '<span class="note">담당자 전용</span>' : "") + '</button>';
+    return '<button class="tile" data-k="' + a.key + '"><img src="' + a.icon + '" alt=""><span>' + a.name + '</span>' + '</button>';
   }).join("");
   Array.prototype.forEach.call(document.querySelectorAll("button.tile"), function (b) { b.onclick = function () { openApp(b.getAttribute("data-k")); }; });
   var inn = loggedIn();
@@ -275,7 +273,6 @@ function warm() {
 function openApp(key) {
   var a = APPS.filter(function (x) { return x.key === key; })[0];
   if (!loggedIn()) { toast("먼저 코드를 넣어 주세요"); $("code").focus(); return; }
-  if (a.adminOnly && T.noedu) { toast("교육 관리는 담당자만 들어갈 수 있어요"); return; }
   location.href = key + "/app.html";
 }
 $("lf").onsubmit = function (ev) {
@@ -291,11 +288,10 @@ $("lf").onsubmit = function (ev) {
     rs.forEach(function (r, i) { if (r && r.ok) nt[LA[i].key] = r.token; else if (r && !msg) msg = r.error || ""; });
     var core = ["duty", "leave", "cert"].some(function (k) { return nt[k]; });
     if (!core) { er.textContent = /network/.test(msg) ? "연결이 안 돼요. 잠시 뒤 다시 해 주세요." : (msg || "코드가 맞지 않아요."); return; }
-    nt.noedu = nt.edu ? "" : "1";
     T = nt; save(); $("code").value = ""; render(); warm();
   }).then(function () { b.disabled = false; b.textContent = "들어가기"; });
 };
-$("lo").onclick = function () { if (confirm("로그아웃할까요? 4개 앱 모두 다시 코드를 넣어야 해요.")) { T = {}; save(); render(); } };
+$("lo").onclick = function () { if (confirm("로그아웃할까요? 모든 앱에서 다시 코드를 넣어야 해요.")) { T = {}; save(); render(); } };
 render();
 warm();
 window.addEventListener("pageshow", function () { warm(); });
