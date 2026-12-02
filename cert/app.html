@@ -107,9 +107,9 @@ function rpc(fn, args) {
 function tokAll() { try { return JSON.parse(localStorage.getItem(EK) || "{}") || {}; } catch (e) { return {}; } }
 function tokGet() { return tokAll()[AK] || ""; }
 function tokSet(v) { try { var t = tokAll(); t[AK] = v; if (AK === "edu") t.noedu = ""; localStorage.setItem(EK, JSON.stringify(t)); } catch (e) {} }
-function tokDel() { try { var t = tokAll(); delete t[AK]; localStorage.setItem(EK, JSON.stringify(t)); localStorage.removeItem("swr." + AK); } catch (e) {} }
-function swrGet() { try { var o = JSON.parse(localStorage.getItem("swr." + AK) || "null"); return o && o.t && o.t === tokGet() ? o.d : null; } catch (e) { return null; } }
-function swrSet(d) { try { localStorage.setItem("swr." + AK, JSON.stringify({ t: tokGet(), d: d })); } catch (e) {} }
+function tokDel() { try { var t = tokAll(); delete t[AK]; localStorage.setItem(EK, JSON.stringify(t)); localStorage.removeItem("swr." + AK); localStorage.removeItem("swr." + AK + ".edu"); } catch (e) {} }
+function swrGet(k) { try { var o = JSON.parse(localStorage.getItem("swr." + AK + (k || "")) || "null"); return o && o.t && o.t === tokGet() ? o.d : null; } catch (e) { return null; } }
+function swrSet(d, k) { try { localStorage.setItem("swr." + AK + (k || ""), JSON.stringify({ t: tokGet(), d: d })); } catch (e) {} }
 // 서버를 미리 깨워 둬요 (첫 요청이 느려지지 않게)
 try { rpc("__ping", []).catch(function () {}); } catch (e) {}
 </script>
@@ -191,9 +191,21 @@ async function loadCert() {
   const b = await call("boot");
   if (!c || JSON.stringify(b) !== JSON.stringify(c)) { S.boot = b; swrSet(b); renderCert(); }
 }
+function adminTabs(cur) {
+  return `<div class="tabs" id="mt" style="margin:0 0 12px"><button data-v="cert" class="${cur === "cert" ? "on" : ""}">이수증 올리기</button><button data-v="edu" class="${cur === "edu" ? "on" : ""}">교육 관리</button></div>`;
+}
+function bindTabs() {
+  const mt = document.getElementById("mt"); if (!mt) return;
+  mt.querySelectorAll("button").forEach(b => b.onclick = () => {
+    if (b.dataset.v === "edu") loadEdu().catch(e => toast(errMsg(e)));
+    else if (S.boot) renderCert(); else loadCert().catch(e => toast(errMsg(e)));
+  });
+}
 function renderCert() {
+  document.body.dataset.mode = "cert";
   const b = S.boot, n = b.edus.filter(e => e.mine.length).length;
   $app.innerHTML = `<div class="wrap">
+    ${b.admin ? adminTabs("cert") : ""}
     <div class="top"><div><div class="who">${esc(b.name)} 선생님</div><div class="muted small">${esc(b.year)}년 이수증 올리기</div></div>
       <button class="btn line sm" id="lo">나가기</button></div>
     <div class="prog"><div><b>${n}</b> / ${b.edus.length} 올림</div><div style="flex:1;max-width:46%"><div class="bar"><i style="width:${b.edus.length ? n / b.edus.length * 100 : 0}%"></i></div></div></div>
@@ -202,6 +214,7 @@ function renderCert() {
       <span class="chk ${e.mine.length ? "done" : ""}">${e.mine.length ? "✓" : esc(e.no)}</span>
       <span><b>${esc(e.name)}</b>${e.note ? `<small>${esc(e.note)}</small>` : ""}${e.mine.length ? `<small style="color:var(--ok)">${e.mine.length}개 올림</small>` : ""}</span><span class="go">›</span></button>`).join("")}</div></div>`;
   document.getElementById("lo").onclick = () => doLogout();
+  bindTabs();
   $app.querySelectorAll(".edu").forEach(el => el.onclick = () => openUpload(el.dataset.c));
 }
 
@@ -298,20 +311,23 @@ async function openStatus(code) {
 
 /* ================= 교육 관리 (이슬 전용) ================= */
 async function loadEdu(year) {
-  const c = year ? null : swrGet();
+  const c = year ? null : swrGet(".edu");
   if (c) { S.ov = c; S.year = c.year; renderEdu(); }
   const o = await call("adminOverview", year || S.year || "");
-  if (!c || JSON.stringify(o) !== JSON.stringify(c)) { S.ov = o; S.year = o.year; if (!year) swrSet(o); renderEdu(); }
+  if (!c || JSON.stringify(o) !== JSON.stringify(c)) { S.ov = o; S.year = o.year; if (!year) swrSet(o, ".edu"); renderEdu(); }
 }
 function renderEdu() {
+  document.body.dataset.mode = "edu";
   const o = S.ov;
   $app.innerHTML = `<div class="wrap">
+    ${adminTabs("edu")}
     <div class="top"><div class="who">교육 관리</div>
       <div style="display:flex;gap:8px;align-items:center"><select id="yr" style="width:auto">${o.years.map(y => `<option ${y === o.year ? "selected" : ""}>${y}</option>`).join("")}</select>
       <button class="btn line sm" id="lo">나가기</button></div></div>
     <button class="btn block" id="add">＋ 교육 추가</button>
     <div id="body"></div></div>`;
   document.getElementById("lo").onclick = () => doLogout();
+  bindTabs();
   document.getElementById("yr").onchange = ev => loadEdu(ev.target.value).catch(e => toast(errMsg(e)));
   document.getElementById("add").onclick = () => openEduForm(null);
   renderStatus();
