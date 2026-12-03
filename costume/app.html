@@ -100,7 +100,7 @@ label.f{display:grid;gap:4px;font-size:.85rem;color:var(--muted)}
 .order table{width:100%;table-layout:fixed}
 .order .frame{border:2px solid #000}
 .order td,.order th{padding:1mm 1.5mm;text-align:center;font-size:11pt;word-break:break-all}
-.order .hd{height:34mm;font-size:22pt;font-weight:700;line-height:1.9}
+.order .hd{height:28mm;font-size:22pt;font-weight:700;line-height:1.9}
 .order .hd .tel{font-size:18pt}
 .order .hd .brand{color:#c0392b}
 .order .info td{height:10mm;font-size:10.5pt;word-break:keep-all}
@@ -109,7 +109,7 @@ label.f{display:grid;gap:4px;font-size:.85rem;color:var(--muted)}
 .order .blue{color:#1a2f8f}
 .order .msg{font-weight:700;font-size:10pt;line-height:1.8;padding:1.5mm}
 .order .items th{height:8mm;font-size:12pt}
-.order .items td{height:9.2mm;font-size:10pt;line-height:1.25;padding:.5mm 1mm}
+.order .items td{height:8.8mm;font-size:9.5pt;line-height:1.15;padding:.5mm 1mm}
 .order .prop{height:17mm;text-align:left;vertical-align:top;font-weight:700;padding:2.5mm 3mm}
 @page{size:A4;margin:0}
 @media print{
@@ -319,20 +319,21 @@ function renderDocs() {
     '<label class="f">행사 시간<input type="text" id="stime" value="' + esc(evTime()) + '" placeholder="예) 16:00~18:00"></label></div>' +
     '<label class="f">품의일·결재일 (구매요구서)<input type="text" id="sappr" value="' + esc(b.approve) + '" placeholder="비우면 오늘 날짜 (예: 26.12.02)"></label>' +
     '<button class="btn" id="ssave">저장</button><p class="muted small">날짜는 이번 행사에 맞게 꼭 확인해 주세요. 비워 두면 서류에 빈칸으로 나와요.</p></div>';
-  h += '<div class="card"><h3>1. 반별 후보 모아보기</h3><p class="muted small">반별 1·2·3순위(사진·이름·번호·인원)를 한 장씩 모아 보여 드려요.</p><button class="btn line" id="d1">후보 모아보기</button></div>';
+  var o = orderGet();
+  h += '<div class="card"><h3>1. 업체에 보낼 주문서 (반별 1·2·3순위)</h3><p class="muted small">반마다 올린 후보를 모두 넣어요. 업체가 가능한 의상을 알려 주면 아래 2번에 입력해 주세요.</p>' +
+    '<label class="f">내 핸드폰 번호 (비우면 손으로 쓸 수 있어요)<input type="text" inputmode="tel" id="ophone" value="' + esc(o.phone) + '" placeholder="010.0000.0000"></label>' +
+    '<label class="f">소품 (부채, 수술, 깃발 등)<textarea id="oprop" rows="2">' + esc(o.prop) + '</textarea></label>' +
+    '<button class="btn" id="d4">후보 주문서 보기 (1~3순위)</button><button class="btn line" id="d1">사진으로 모아보기</button><p class="muted small">접수날짜는 서류를 만드는 오늘 날짜가 돼요. 핸드폰 번호와 소품은 이 기기에만 저장돼요.</p></div>';
   h += '<div class="card"><h3>2. 업체가 확정해 준 의상 입력</h3><p class="muted small">반마다 몇 순위로 확정됐는지 고르고 저장해 주세요. 업체가 인원이나 번호를 바꿔 줬으면 고쳐 적으면 돼요.</p>';
   h += groups().map(function (g) { return '<div class="card" style="background:var(--soft)" id="cf-' + esc(g.key) + '"></div>'; }).join("");
   h += '</div>';
-  h += '<div class="card"><h3>3. 어린이집 서류</h3><p class="muted small">확정한 의상으로 만들어요. 인쇄 화면에서 \'인쇄 / PDF 저장\'을 누르세요.</p>' +
+  h += '<div class="card"><h3>3. 확정 주문서 (업체에 다시 보내기)</h3><p class="muted small">2번에서 확정 저장한 의상만 넣어요. 핸드폰 번호와 소품은 1번에 적은 것이 들어가요.</p><button class="btn" id="d5">확정 주문서 보기</button></div>';
+  h += '<div class="card"><h3>4. 어린이집 서류</h3><p class="muted small">확정한 의상으로 만들어요. 인쇄 화면에서 \'인쇄 / PDF 저장\'을 누르세요.</p>' +
     '<button class="btn" id="d2">① 의상 신청서</button><button class="btn" id="d3">② 물품구매요구서 (어린이집용)</button></div>';
-  var o = orderGet();
-  h += '<div class="card"><h3>4. 업체에 보낼 주문서 (웃는아이)</h3><p class="muted small">확정한 의상이 들어가고, 접수날짜는 서류를 만드는 오늘 날짜가 돼요.</p>' +
-    '<label class="f">내 핸드폰 번호 (비우면 손으로 쓸 수 있어요)<input type="text" inputmode="tel" id="ophone" value="' + esc(o.phone) + '" placeholder="010.0000.0000"></label>' +
-    '<label class="f">소품 (부채, 수술, 깃발 등)<textarea id="oprop" rows="2">' + esc(o.prop) + '</textarea></label>' +
-    '<button class="btn" id="d4">업체 의상주문서 보기</button><p class="muted small">핸드폰 번호와 소품은 이 기기에만 저장돼요.</p></div>';
   $("body").innerHTML = h;
   $("ophone").oninput = $("oprop").oninput = function () { try { localStorage.setItem(OK, JSON.stringify({ phone: $("ophone").value, prop: $("oprop").value })); } catch (e) {} S.order = { phone: $("ophone").value, prop: $("oprop").value }; };
   $("d4").onclick = function () { openDoc("order"); };
+  $("d5").onclick = function () { openDoc("final"); };
   $("ssave").onclick = async function () {
     try {
       await call("costumeSetting", "closed", $("sclosed").checked);
@@ -388,14 +389,15 @@ function todayStr() { var d = new Date(); function z(n) { return String(n).padSt
 function money(n) { return Number(n).toLocaleString("ko-KR"); }
 async function openDoc(kind) {
   var b = S.b, dv = $("docview"), pages = "";
-  var title = { order: "업체 의상주문서", cand: "후보 모아보기", form: "의상 신청서", pur: "물품구매요구서" }[kind];
+  var title = { order: "후보 주문서", final: "확정 주문서", cand: "후보 모아보기", form: "의상 신청서", pur: "물품구매요구서" }[kind];
   dv.hidden = false;
   dv.innerHTML = '<div id="docbar"><b>' + title + '</b><span><button id="dprint">인쇄 / PDF 저장</button> <button id="dclose">닫기</button></span></div><div class="page"><p style="text-align:center;padding:30mm 0">사진을 불러오는 중…</p></div>';
   $("dclose").onclick = function () { dv.hidden = true; dv.innerHTML = ""; };
   try {
     if (kind === "cand") pages = await docCand();
     else if (kind === "form") pages = await docForm();
-    else if (kind === "order") pages = docOrder();
+    else if (kind === "order") pages = docOrder(false);
+    else if (kind === "final") pages = docOrder(true);
     else pages = docPur();
   } catch (e) { toast(errMsg(e), 4000); dv.hidden = true; return; }
   dv.innerHTML = '<div id="docbar"><b>' + title + '</b><span><button id="dprint">인쇄 / PDF 저장</button> <button id="dclose">닫기</button></span></div>' + pages;
@@ -406,26 +408,33 @@ async function openDoc(kind) {
 var OK = "eunbit.costume.order";
 var ORDER_INFO = { name: "은빛도담어린이집", tel: "421-5351", fax: "431-5351", place: "노인문화회관 4층 대강당", rent: "16:00 ~ 18:00" };
 function orderGet() { if (S.order) return S.order; try { var o = JSON.parse(localStorage.getItem(OK) || "{}") || {}; return { phone: o.phone || "", prop: o.prop || "" }; } catch (e) { return { phone: "", prop: "" }; } }
-function docOrder() {
-  var items = [], miss = [];
+function docOrder(isFinal) {
+  var blocks = [], miss = [];
+  function add(list, e, label) {
+    var m = Number(e.m || 0), f = Number(e.f || 0);
+    if (m) list.push({ num: e.num, name: label + " (남)", qty: m });
+    if (f) list.push({ num: e.num, name: label + " (여)", qty: f });
+    if (!m && !f) list.push({ num: e.num, name: label, qty: "" });
+  }
   groups().forEach(function (g) {
-    var c = confirmOf(g.key);
-    if (!c) { miss.push(g.key); return; }
-    var m = Number(c.m || 0), f = Number(c.f || 0);
-    if (m) items.push({ num: c.num, name: c.name + " (남)", qty: m });
-    if (f) items.push({ num: c.num, name: c.name + " (여)", qty: f });
-    if (!m && !f) items.push({ num: c.num, name: c.name, qty: "" });
+    var list = [];
+    if (isFinal) { var c = confirmOf(g.key); if (c) add(list, c, c.name); }
+    else [1, 2, 3].forEach(function (r) { var e = entry(g.key, r); if (e) add(list, e, g.key.replace(/반$/, "") + r + ") " + e.name); });
+    if (list.length) blocks.push(list); else miss.push(g.key);
   });
-  if (!items.length) throw new Error("확정된 의상이 아직 없어요. 먼저 확정을 저장해 주세요.");
-  if (miss.length) toast("확정이 아직 없는 반: " + miss.join(", "), 5000);
+  if (!blocks.length) throw new Error(isFinal ? "확정된 의상이 아직 없어요. 먼저 확정을 저장해 주세요." : "올라온 후보 의상이 아직 없어요.");
+  if (miss.length) toast((isFinal ? "확정이" : "후보가") + " 아직 없는 반: " + miss.join(", "), 5000);
+  // 한 반이 좌우 칸으로 나뉘지 않게 채워요
+  var left = [], right = [];
+  blocks.forEach(function (l) { if (!right.length && left.length + l.length <= 15) left = left.concat(l); else right = right.concat(l); });
   var o = orderGet(), now = new Date();
   var d = eventDate(), md = d.match(/(\d{2,4})\s*년\s*(\d{1,2})\s*월\s*(\d{1,2})\s*일/);
   if (md) d = (md[1].length === 2 ? "20" : "") + md[1] + "년 " + md[2] + "월 " + md[3] + "일";
   var time = evTime().replace(/\s*~\s*/, " ~ ");
   function k(t) { return '<td class="k"><b>*</b>' + t + '</td>'; }
   function cell(it) { return it ? '<td>' + esc(it.num).replace(/\s*,\s*/g, ",<br>") + '</td><td>' + esc(it.name) + '</td><td>' + esc(it.qty) + '</td>' : '<td></td><td></td><td></td>'; }
-  var half = Math.max(15, Math.ceil(items.length / 2)), rows = "";
-  for (var i = 0; i < half; i++) rows += '<tr>' + cell(items[i]) + cell(items[half + i]) + '</tr>';
+  var half = Math.max(15, left.length, right.length), rows = "";
+  for (var i = 0; i < half; i++) rows += '<tr>' + cell(left[i]) + cell(right[i]) + '</tr>';
   return '<div class="page order"><div class="frame">' +
     '<table><tr><td class="hd">인천 <span class="brand">웃는아이</span> 의상주문서<br><span class="tel">T.032.511.4377&nbsp;&nbsp; F.032.528.7780</span></td></tr></table>' +
     '<table class="info"><colgroup><col style="width:15%"><col style="width:21%"><col style="width:14%"><col style="width:21%"><col style="width:12%"><col style="width:17%"></colgroup>' +
