@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>은빛도담</title>
 <meta name="apple-mobile-web-app-title" content="은빛도담">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f1a3a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" media="print" onload="this.media='all'">
 <style>
   :root{
     --ink:#3a3560; --muted:#7d7aa3; --card:rgba(255,255,255,.72); --line:rgba(255,255,255,.9);
@@ -31,12 +31,11 @@
       radial-gradient(60vmax 40vmax at 10% -5%, #fff7d6 0%, rgba(255,247,214,0) 60%),
       radial-gradient(70vmax 50vmax at 100% 10%, #d9ccff 0%, rgba(217,204,255,0) 62%),
       linear-gradient(180deg,#cfe6f7 0%,#e4defa 55%,#f5e3f1 100%);
-    background-attachment:fixed;
   }
   @media (prefers-color-scheme:dark){
     body{background:
       radial-gradient(60vmax 40vmax at 10% -5%, #4a4570 0%, rgba(74,69,112,0) 60%),
-      linear-gradient(180deg,#1b2140 0%,#2a2352 60%,#37264f 100%);background-attachment:fixed}
+      linear-gradient(180deg,#1b2140 0%,#2a2352 60%,#37264f 100%)}
   }
   main{max-width:460px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 42px) 20px 48px;display:flex;flex-direction:column;gap:26px}
   header{text-align:center;position:relative}
@@ -49,14 +48,14 @@
   .tile{
     display:flex;flex-direction:column;align-items:center;gap:12px;text-decoration:none;color:inherit;
     background:var(--card);border:1.5px solid var(--line);border-radius:28px;padding:22px 10px 18px;
-    box-shadow:var(--shadow);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+    box-shadow:var(--shadow);
     transition:transform .15s ease, box-shadow .15s ease;
   }
   .tile:active{transform:scale(.96);box-shadow:0 4px 12px rgba(110,100,180,.18)}
   .tile img{width:84px;height:84px;border-radius:22px;box-shadow:0 6px 14px rgba(80,70,140,.22)}
   .tile span{font-family:var(--f-title);font-size:1.18rem;letter-spacing:.01em;text-align:center;line-height:1.25}
   footer{text-align:center;color:var(--muted);font-size:.85rem;display:grid;gap:6px;justify-items:center}
-  .login{background:var(--card);border:1.5px solid var(--line);border-radius:28px;padding:20px 18px;box-shadow:var(--shadow);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);display:grid;gap:12px;text-align:center}
+  .login{background:var(--card);border:1.5px solid var(--line);border-radius:28px;padding:20px 18px;box-shadow:var(--shadow);display:grid;gap:12px;text-align:center}
   .login p{margin:0;font-family:var(--f-title);font-size:1.12rem}
   .login small{color:var(--muted);font-size:.88rem}
   .login input{width:100%;font:inherit;font-size:1.5rem;letter-spacing:.35em;text-align:center;padding:12px;border-radius:16px;border:2px solid rgba(160,150,220,.45);background:rgba(255,255,255,.85);color:#3a3560}
@@ -88,11 +87,10 @@
       radial-gradient(24px 24px at 82% 9%, #fffbe6 40%, rgba(255,251,230,.25) 55%, transparent 70%),
       radial-gradient(50vmax 34vmax at 85% -4%, #3a4a86 0%, rgba(58,74,134,0) 60%),
       linear-gradient(180deg,#0f1a3a 0%,#1b2650 60%,#2a2f5c 100%);
-    background-attachment:fixed;
   }
   /* 내리는 눈 */
   body::before{
-    content:"";position:fixed;inset:-20vh 0 0 0;pointer-events:none;z-index:0;
+    content:"";position:fixed;inset:-200px 0 0 0;pointer-events:none;z-index:0;will-change:transform;
     background-image:
       radial-gradient(3px 3px at 20px 30px, #fff 50%, transparent 55%),
       radial-gradient(2px 2px at 90px 110px, #fff 50%, transparent 55%),
@@ -102,7 +100,7 @@
     background-size:200px 200px;
     animation:xm-snow 14s linear infinite;
   }
-  @keyframes xm-snow{from{background-position:0 0}to{background-position:40px 200px}}
+  @keyframes xm-snow{from{transform:translate3d(0,0,0)}to{transform:translate3d(0,200px,0)}}
   /* 아래쪽 눈 언덕과 트리 */
   body::after{
     content:"";position:fixed;left:0;right:0;bottom:0;height:150px;pointer-events:none;z-index:0;opacity:.9;
@@ -119,14 +117,14 @@
   .orn::before{content:"";width:1.5px;height:var(--len);background:linear-gradient(#cfd6f0,#8f98c4)}
   .orn b{position:relative;width:var(--s);height:var(--s);border-radius:50%;margin-top:4px;
     background:radial-gradient(circle at 32% 30%, rgba(255,255,255,.95) 0 9%, rgba(255,255,255,0) 26%), var(--c);
-    box-shadow:0 0 10px var(--c),0 0 22px color-mix(in srgb,var(--c) 55%,transparent);animation:xm-glow 2.2s ease-in-out infinite}
+    box-shadow:0 0 10px var(--c),0 0 22px color-mix(in srgb,var(--c) 55%,transparent)}
   .orn b::before{content:"";position:absolute;left:50%;top:-5px;width:9px;height:6px;margin-left:-4.5px;border-radius:2px;background:linear-gradient(#ffe48a,#c99a2e)}
   @keyframes xm-sway{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
   @keyframes xm-glow{0%,100%{filter:brightness(1)}50%{filter:brightness(1.45)}}
   /* 반짝이 별 */
   .spk{position:absolute;width:var(--s,14px);height:var(--s,14px);background:#fff6c8;
     clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);
-    filter:drop-shadow(0 0 4px #ffe58a);animation:xm-twinkle 1.8s ease-in-out infinite}
+    animation:xm-twinkle 1.8s ease-in-out infinite}
   @keyframes xm-twinkle{0%,100%{opacity:.15;transform:scale(.4) rotate(0)}50%{opacity:1;transform:scale(1) rotate(45deg)}}
   /* 루돌프 썰매 산타 */
   .santa{position:absolute;top:calc(env(safe-area-inset-top) + 22px);left:0;width:190px;animation:xm-fly 22s linear infinite}
