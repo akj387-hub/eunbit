@@ -1081,5 +1081,14 @@ setInterval(() => { if (S.d && !$("#appView").hidden) renderWindow(); }, 30000);
 if (S.token) load(); else showLogin();
 })();
 </script>
+<!-- 홈으로 가는 떠 있는 버튼 -->
+<style>
+#homeBtn{position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:15;display:flex;align-items:center;gap:5px;
+  padding:10px 15px;border-radius:99px;background:rgba(48,42,96,.9);color:#fff;text-decoration:none;font:700 .98rem "Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  box-shadow:0 4px 14px rgba(0,0,0,.28);border:1.5px solid rgba(255,255,255,.35);-webkit-tap-highlight-color:transparent}
+#homeBtn:active{transform:scale(.95)}
+@media print{#homeBtn{display:none!important}}
+</style>
+<a id="homeBtn" href="../" aria-label="은빛도담 홈으로">🏠 홈</a>
 </body>
 </html>
