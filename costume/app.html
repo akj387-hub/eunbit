@@ -123,6 +123,11 @@ label.f{display:grid;gap:4px;font-size:.85rem;color:var(--muted)}
   .page{margin:0;box-shadow:none;page-break-after:always;break-after:page;width:210mm;min-height:296mm}
   .page:last-child{page-break-after:auto;break-after:auto}
 }
+.fold{display:flex;flex-direction:column;gap:12px}
+.fold>summary{list-style:none;cursor:pointer;padding:12px 14px;border-radius:14px;border:1.5px dashed var(--line);color:var(--muted,#7a6a72);font-weight:700;text-align:center;-webkit-tap-highlight-color:transparent}
+.fold>summary::-webkit-details-marker{display:none}
+.fold[open]>summary{margin-bottom:0}
+.card.confirmed{border:2px solid var(--ok,#2f8f5b)}
 </style>
 </head>
 <body>
@@ -251,19 +256,41 @@ function render() {
 }
 
 /* ================= 선생님: 신청 ================= */
+// 업체가 확정해 준 순위 (1~3순위가 아니면 0)
+function confirmedRank(g) { var c = confirmOf(g.key), r = c ? parseInt(c.rank, 10) : 0; return [1, 2, 3].indexOf(r) >= 0 ? r : 0; }
 function renderSubmit() {
-  var b = S.b, g = curGroup();
+  var b = S.b, g = curGroup(), c = confirmOf(g.key), cr = confirmedRank(g);
   var h = "";
   if (b.closed) h += '<p class="note">접수가 끝났어요. ' + (b.admin ? "(담당자는 계속 고칠 수 있어요.)" : "바꿀 일이 있으면 담당자에게 말해 주세요.") + '</p>';
-  h += '<p class="muted small">반을 고르고, 1·2·3순위 의상의 사진과 이름·번호·남녀 인원을 올려 주세요. 올린 뒤에는 "수정" 버튼을 눌러서 고칠 수 있어요.</p>';
+  if (c) h += '<p class="muted small">업체가 확정해 준 의상만 보여요. 확정되지 않은 순위는 아래에서 열어 볼 수 있어요.</p>';
+  else h += '<p class="muted small">반을 고르고, 1·2·3순위 의상의 사진과 이름·번호·남녀 인원을 올려 주세요. 올린 뒤에는 "수정" 버튼을 눌러서 고칠 수 있어요.</p>';
   h += '<div class="chips">' + groups().map(function (x) {
     var n = [1, 2, 3].filter(function (r) { return entry(x.key, r); }).length;
-    return '<button class="chip ' + (x.key === S.grp ? "on" : "") + '" data-g="' + esc(x.key) + '">' + esc(glabel(x)) + ' ' + n + '/3</button>';
+    return '<button class="chip ' + (x.key === S.grp ? "on" : "") + '" data-g="' + esc(x.key) + '">' + esc(glabel(x)) + ' ' + (confirmOf(x.key) ? "✓ 확정" : n + '/3') + '</button>';
   }).join("") + '</div>';
-  h += [1, 2, 3].map(function (r) { return '<div class="card" id="rk' + r + '"></div>'; }).join("");
+  if (c) {
+    h += '<div class="card confirmed" id="cfcard"></div>';
+    var rest = [1, 2, 3].filter(function (r) { return r !== cr; });
+    h += '<details class="fold"' + (S.foldOpen && S.foldOpen[g.key] ? " open" : "") + '><summary>확정되지 않은 순위 보기 (' + rest.length + '개)</summary>' +
+      rest.map(function (r) { return '<div class="card" id="rk' + r + '"></div>'; }).join("") + '</details>';
+  } else {
+    h += [1, 2, 3].map(function (r) { return '<div class="card" id="rk' + r + '"></div>'; }).join("");
+  }
   $("body").innerHTML = h;
   $("body").querySelectorAll(".chip").forEach(function (el) { el.onclick = function () { S.grp = el.dataset.g; renderSubmit(); }; });
+  var fd = $("body").querySelector(".fold");
+  if (fd) fd.addEventListener("toggle", function () { S.foldOpen = S.foldOpen || {}; S.foldOpen[g.key] = fd.open; });
+  if (c) drawConfirmed(c, cr);
   [1, 2, 3].forEach(drawCard);
+}
+// 확정된 의상 (업체가 번호·인원을 바꿔 준 내용 그대로)
+function drawConfirmed(c, cr) {
+  var el = $("cfcard"); if (!el) return;
+  var h = '<h3>확정된 의상 <span class="pill ok">확정</span>' + (cr ? ' <span class="muted small">' + cr + '순위로 확정</span>' : '') + '</h3>';
+  if (c.fileId) h += '<div class="pick" id="pkc"><span class="muted small">불러오는 중…</span></div>';
+  h += '<div><b>' + esc(c.name) + '</b>' + (c.num ? ' <span class="muted">(' + esc(c.num) + ')</span>' : "") + '</div><div>남 ' + esc(c.m) + '명 · 여 ' + esc(c.f) + '명</div>';
+  el.innerHTML = h;
+  if (c.fileId) photo(c.fileId).then(function (u) { var d = $("pkc"); if (d && u) d.innerHTML = '<img src="' + u + '" alt="">'; });
 }
 function drawCard(rank) {
   var g = curGroup(), b = S.b, e = entry(g.key, rank), pk = g.key + "|" + rank, p = S.pend[pk];
