@@ -2,6 +2,19 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<script id="calm-ios">
+/* 아이폰·아이패드는 움직이는 꾸밈이 무거워서 정지 그림으로 보여요 */
+(function () { var u = navigator.userAgent || "", ios = /iPhone|iPad|iPod/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1); if (ios) document.documentElement.className += " calm"; })();
+</script>
+<style id="calm-css">
+.calm body::before{display:none}
+.calm .orn,.calm .orn b,.calm .spk,.calm .santa svg,.calm .santa .nose,.calm .music i{animation:none!important}
+.calm .orn b{box-shadow:0 0 6px var(--c)!important}
+.calm .santa{animation:none!important;transform:translate(calc(100vw - 210px),0)}
+.calm .gift{display:none}
+.calm .spk{opacity:.7}
+</style>
+
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>은빛도담</title>
 <meta name="apple-mobile-web-app-title" content="은빛도담">
