@@ -699,7 +699,7 @@ function changeForm(l){
 }
 function canDelete(l){
   if (isMgr()) return true;
-  if (windowState().status !== "open") return false;
+  if (formLock(l.date)) return false; // 신청 기간에, 신청 대상 달의 연차만 직접 취소·변경
   if (statusOf(l.id) === "ok") return false;
   return l.mine;
 }
@@ -726,7 +726,7 @@ function renderDay(){
   list.forEach(l => {
     const st = staffById(l.staffId) || {};
     const cls = classLabels(l.staffId).map(c=>`<span class="cls" style="color:${classColor(c)}">${esc(c)}</span>`).join("");
-    const delUi = !canDelete(l) ? "" : S.confirmDel === l.id
+    const delUi = !canDelete(l) ? (l.mine && !isMgr() ? `<p class="small muted">취소·변경은 ${esc(contactWho())}에게 말씀해 주세요.</p>` : "") : S.confirmDel === l.id
       ? `<div class="inline"><span class="small">이 연차를 취소할까요?</span><button class="btn danger" data-del="${l.id}">취소하기</button><button class="ghost" data-nodel>아니요</button></div>`
       : S.editId === l.id ? changeForm(l)
       : `<div class="inline"><button class="linkbtn" data-askchg="${l.id}" style="color:var(--accent-dk)">날짜·종류 바꾸기</button><button class="linkbtn" data-askdel="${l.id}">연차 취소</button></div>`;
