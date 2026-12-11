@@ -197,9 +197,15 @@ table.form th.name{width:auto}
 <script>
 var API_URL = "https://script.google.com/macros/s/AKfycbwWplTIDGou6a_Qe9wM7oMIAAknPgLf-0GGtgKJj51bYrrOI44T8libt49dszLiE96q/exec";
 var TOKEN = "", BOOT = null;
-function rpc(fn, args) {
+var AGAIN = { workBoot: 1, workPhoto: 1, workFileGet: 1, workPut: 1 };   // 여러 번 불러도 괜찮은 것만 다시 시도
+function rpc(fn, args, tries) {
+  tries = tries || 0;
   return fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ fn: fn, args: args || [] }) })
     .then(function (r) { return r.json(); })
+    .catch(function (e) {
+      if (!AGAIN[fn] || tries >= 2) throw new Error("연결이 잠깐 끊겼어요. 다시 해 주세요.");
+      return new Promise(function (ok) { setTimeout(ok, 1500); }).then(function () { return rpc(fn, args, tries + 1).then(function (v) { return { ok: true, result: v }; }); });
+    })
     .then(function (j) { if (!j.ok) throw new Error(j.error || "오류가 났어요."); return j.result; });
 }
 function stop(text, relogin) {
