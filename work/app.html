@@ -93,7 +93,9 @@ table.all small{display:block;color:var(--muted);font-weight:400;font-size:.6rem
 .item:disabled{opacity:.55;cursor:default}
 .box{flex:none;width:24px;height:24px;border:2px solid var(--accent);border-radius:7px;display:grid;place-items:center;font-weight:700}
 .item.on .box{background:var(--accent);color:var(--accent-ink)}
-#pad{width:100%;background:#fff;border:2px dashed var(--accent);border-radius:14px;touch-action:none}
+.add{color:#1f6f4a}.del{color:#a2453a;text-decoration:line-through}
+.card img.sig{max-width:240px;width:100%;background:#fff}
+#pad,.pad{width:100%;background:#fff;border:2px dashed var(--accent);border-radius:14px;touch-action:none}
 .sig{width:100%;max-width:300px;background:#fff;border:1px solid var(--line);border-radius:10px}
 .files{display:grid;gap:6px}
 .files a{display:flex;justify-content:space-between;align-items:center;gap:10px;text-decoration:none;color:inherit;border:1px solid var(--line);border-radius:12px;padding:9px 12px}
@@ -168,6 +170,7 @@ table.form th.name{width:auto}
   #sheet .hf th.plain{background:#fff}
   #sheet .hf td.mid{text-align:center;height:6mm}
   #sheet .hf td.seal{text-align:right}
+  #sheet .hf img.sg{height:9mm;width:auto;vertical-align:middle;margin-left:1mm}
   #sheet .hf tr.blank td{height:30mm}
   #sheet .hf small{display:block;font-size:7.5pt}
   #sheet .hf table.sign{width:54mm;margin:0 0 0 auto}
@@ -257,19 +260,23 @@ function load() {
     var now = keep(r);
     if (now !== shown) {
       save(now);
-      if (!touched) location.reload();
-      else bar("새 내용이 있어요. 눌러서 새로 보기", function () { location.reload(); });
-      throw new Error("새 내용이 있어요. 화면을 새로 연 뒤 다시 해 주세요.");
+      var was = JSON.parse(shown);
+      var rebuild = was.app !== r.app || JSON.stringify([was.data.tasks, was.data.duty]) !== JSON.stringify([r.data.tasks, r.data.duty]);
+      if (rebuild && !touched) { location.reload(); return; }
+      Object.assign(BOOT.data, r.data); BOOT.photos = r.photos;
+      loadSaved();                                   // 다른 선생님이 저장한 것을 지금 화면에 합침
+      if (rebuild) setTimeout(function () { bar("새 화면이 있어요. 저장한 뒤 눌러 주세요", function () { location.reload(); }); }, 0);
+      else if (!/^#w/.test(location.hash)) window.dispatchEvent(new HashChangeEvent("hashchange"));
     }
     BOOT.admin = r.admin;
     var had = Object.keys(r.acc || {}).length;
     Object.assign(BOOT.acc, r.acc || {});
-    if (had && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) window.dispatchEvent(new HashChangeEvent("hashchange"));
+    if (had && !/^#w/.test(location.hash) && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) window.dispatchEvent(new HashChangeEvent("hashchange"));
     bar("");
   });
   READY.catch(function (e) {
     if (e.message === "AUTH") { bar(""); fail(e); }
-    else if (e.message.indexOf("새 내용") !== 0) bar("지난번 화면이에요. 눌러서 다시 연결", function () { location.reload(); });
+    else bar("지난번 화면이에요. 눌러서 다시 연결", function () { location.reload(); });
   });
 }
 function fail(e) {
