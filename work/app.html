@@ -187,7 +187,8 @@ table.form th.name{width:auto}
 </style>
 <style>
 #homeBtn{position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:15;padding:10px 15px;border-radius:99px;background:rgba(48,42,96,.9);color:#fff;text-decoration:none;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.28)}
-@media print{#homeBtn{display:none!important}}
+#freshBar{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:15;border:0;padding:10px 14px;border-radius:99px;background:#fff;color:#1f5f50;font:inherit;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+@media print{#homeBtn,#freshBar{display:none!important}}
 </style>
 </head>
 <body>
@@ -198,13 +199,15 @@ table.form th.name{width:auto}
 var API_URL = "https://script.google.com/macros/s/AKfycbwWplTIDGou6a_Qe9wM7oMIAAknPgLf-0GGtgKJj51bYrrOI44T8libt49dszLiE96q/exec";
 var TOKEN = "", BOOT = null;
 var AGAIN = { workBoot: 1, workPhoto: 1, workFileGet: 1, workPut: 1 };   // 여러 번 불러도 괜찮은 것만 다시 시도
-function rpc(fn, args, tries) {
+function send(fn, args, tries) {
   tries = tries || 0;
-  return fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ fn: fn, args: args || [] }) })
+  var opt = { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ fn: fn, args: args || [] }) };
+  if (AGAIN[fn] && window.AbortController) { var c = new AbortController(); opt.signal = c.signal; setTimeout(function () { c.abort(); }, 20000); }   // 20초 넘게 답이 없으면 다시
+  return fetch(API_URL, opt)
     .then(function (r) { return r.json(); })
     .catch(function (e) {
       if (!AGAIN[fn] || tries >= 2) throw new Error("연결이 잠깐 끊겼어요. 다시 해 주세요.");
-      return new Promise(function (ok) { setTimeout(ok, 1500); }).then(function () { return rpc(fn, args, tries + 1).then(function (v) { return { ok: true, result: v }; }); });
+      return new Promise(function (ok) { setTimeout(ok, 1500); }).then(function () { return send(fn, args, tries + 1).then(function (v) { return { ok: true, result: v }; }); });
     })
     .then(function (j) { if (!j.ok) throw new Error(j.error || "오류가 났어요."); return j.result; });
 }
@@ -220,17 +223,70 @@ function stop(text, relogin) {
     location.href = "../";
   };
 }
-try { TOKEN = (JSON.parse(localStorage.getItem("eunbit.tokens") || "{}") || {}).cert || ""; } catch (e) {}
-if (!TOKEN) stop("은빛도담 홈에서 코드를 넣고 들어와 주세요.", true);
-else rpc("workBoot", [TOKEN]).then(function (r) {
+/* 지난번 화면을 이 기기에 남겨 두고 바로 보여준 뒤, 뒤에서 새 내용을 확인해요. 아이디·비밀번호는 남기지 않아요. */
+var CACHE = "eunbit.work.cache", WRITE = { workPut: 1, workFileAdd: 1, workPhotoAdd: 1 };
+var READY = Promise.resolve(), touched = false, shown = null;
+function rpc(fn, args) {
+  if (!WRITE[fn]) return send(fn, args);
+  return READY.then(function () { return send(fn, args); });   // 새 내용 확인 전에는 저장하지 않음
+}
+function keep(r) { return JSON.stringify({ name: r.name, admin: r.admin, app: r.app, data: r.data, photos: r.photos }); }
+function save(text) { try { localStorage.setItem(CACHE, JSON.stringify({ who: TOKEN, boot: text })); } catch (e) {} }
+function forget() { try { localStorage.removeItem(CACHE); } catch (e) {} }
+function run(r) {
   BOOT = r;
   var s = document.createElement("script");
   s.textContent = r.app;
   document.body.appendChild(s);
-}).catch(function (e) {
-  if (e.message === "AUTH") stop("로그인 시간이 지났어요. 홈에서 코드를 다시 넣어 주세요.", true);
+}
+function bar(text, tap) {
+  var b = document.getElementById("freshBar");
+  if (!text) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement("button"); b.id = "freshBar"; document.body.appendChild(b); }
+  b.textContent = text;
+  b.onclick = tap || null;
+}
+function load() {
+  var got = send("workBoot", [TOKEN]);
+  if (!shown) {
+    got.then(function (r) { save(keep(r)); run(r); }).catch(fail);
+    return;
+  }
+  bar("새 내용 확인 중…");
+  READY = got.then(function (r) {
+    var now = keep(r);
+    if (now !== shown) {
+      save(now);
+      if (!touched) location.reload();
+      else bar("새 내용이 있어요. 눌러서 새로 보기", function () { location.reload(); });
+      throw new Error("새 내용이 있어요. 화면을 새로 연 뒤 다시 해 주세요.");
+    }
+    BOOT.admin = r.admin;
+    var had = Object.keys(r.acc || {}).length;
+    Object.assign(BOOT.acc, r.acc || {});
+    if (had && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) window.dispatchEvent(new HashChangeEvent("hashchange"));
+    bar("");
+  });
+  READY.catch(function (e) {
+    if (e.message === "AUTH") { bar(""); fail(e); }
+    else if (e.message.indexOf("새 내용") !== 0) bar("지난번 화면이에요. 눌러서 다시 연결", function () { location.reload(); });
+  });
+}
+function fail(e) {
+  if (e.message === "AUTH") { forget(); stop("로그인 시간이 지났어요. 홈에서 코드를 다시 넣어 주세요.", true); }
   else stop("불러오지 못했어요. " + e.message);
-});
+}
+try { TOKEN = (JSON.parse(localStorage.getItem("eunbit.tokens") || "{}") || {}).cert || ""; } catch (e) {}
+if (!TOKEN) { forget(); stop("은빛도담 홈에서 코드를 넣고 들어와 주세요.", true); }
+else {
+  try {
+    var c = JSON.parse(localStorage.getItem(CACHE) || "null");
+    if (c && c.who === TOKEN) { var old = JSON.parse(c.boot); old.acc = {}; shown = c.boot; run(old); }
+  } catch (e) { shown = null; forget(); }
+  if (!shown) document.querySelector("#app p").textContent = "불러오는 중이에요… 처음 한 번은 조금 걸려요.";
+  ["pointerdown", "keydown"].forEach(function (n) { document.addEventListener(n, function () { touched = true; }, true); });
+  load();
+}
 </script>
 </body>
 </html>
