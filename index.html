@@ -251,7 +251,8 @@ var APPS = [
   { key: "leave", name: "연차달력",     icon: "leave/icon-192.png", url: "https://script.google.com/macros/s/AKfycbz7ZXxbS_XMkyUFAIKmiibvEItlnHrmnhFNDqQn0z8viSVJVs_iXw4QLy9mwAGa7Sfz/exec" },
   { key: "cert",  name: "이수증올리기", icon: "cert/icon-192.png",  url: "https://script.google.com/macros/s/AKfycbwWplTIDGou6a_Qe9wM7oMIAAknPgLf-0GGtgKJj51bYrrOI44T8libt49dszLiE96q/exec" },
   { key: "costume", name: "의상신청", icon: "costume/icon-192.png", noLogin: true },
-  { key: "work", name: "업무분담", icon: "work/icon-192.png", noLogin: true }
+  { key: "work", name: "업무분담", icon: "work/icon-192.png", noLogin: true },
+  { key: "manito", name: "마니또이벤트", icon: "manito/icon-192.png", url: "https://script.google.com/macros/s/AKfycbw6B2_bcFxMihtJxKTYI0UZUL-Ere9dENf6fhN6M8t9Nwqy1pYhiEutyG5cTVw5R3Bd/exec" }
 ];
 var KEY = "eunbit.tokens";
 var T = {};
@@ -277,7 +278,7 @@ function render() {
 }
 // 앱 화면은 이 사이트 안에 있어서 누르면 바로 떠요. 구글 서버만 미리 깨워 둬요.
 function warm() {
-  ["duty", "leave", "cert"].forEach(function (k) {
+  ["duty", "leave", "cert", "manito"].forEach(function (k) {
     var a = APPS.filter(function (x) { return x.key === k; })[0];
     try { fetch(a.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ fn: "__ping", args: [] }) }).catch(function () {}); } catch (e) {}
   });
