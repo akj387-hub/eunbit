@@ -228,10 +228,23 @@ function stop(text, relogin) {
 }
 /* 지난번 화면을 이 기기에 남겨 두고 바로 보여준 뒤, 뒤에서 새 내용을 확인해요. 아이디·비밀번호는 남기지 않아요. */
 var CACHE = "eunbit.work.cache", WRITE = { workPut: 1, workFileAdd: 1, workPhotoAdd: 1 };
-var READY = Promise.resolve(), touched = false, shown = null;
+var READY = Promise.resolve(), touched = false, shown = null, edited = false;
 function rpc(fn, args) {
   if (!WRITE[fn]) return send(fn, args);
-  return READY.then(function () { return send(fn, args); });   // 새 내용 확인 전에는 저장하지 않음
+  return READY.then(function () { return send(fn, args); })   // 새 내용 확인 전에는 저장하지 않음
+    .then(function (res) { if (fn === "workPut") remember(args[1], args[2]); return res; });
+}
+/* 저장한 내용을 이 기기 저장본에도 바로 넣어요. 다음에 열 때 예전 내용이 먼저 채워지지 않게. */
+function remember(key, value) {
+  if (key === "acc") return;
+  try {
+    var c = JSON.parse(localStorage.getItem(CACHE) || "null");
+    if (!c || c.who !== TOKEN) return;
+    var b = JSON.parse(c.boot);
+    if (value == null) delete b.data[key]; else b.data[key] = JSON.parse(JSON.stringify(value));
+    c.boot = JSON.stringify(b);
+    localStorage.setItem(CACHE, JSON.stringify(c));
+  } catch (e) {}
 }
 function keep(r) { return JSON.stringify({ name: r.name, admin: r.admin, app: r.app, data: r.data, photos: r.photos }); }
 function save(text) { try { localStorage.setItem(CACHE, JSON.stringify({ who: TOKEN, boot: text })); } catch (e) {} }
@@ -266,7 +279,8 @@ function load() {
       Object.assign(BOOT.data, r.data); BOOT.photos = r.photos;
       loadSaved();                                   // 다른 선생님이 저장한 것을 지금 화면에 합침
       if (rebuild) setTimeout(function () { bar("새 화면이 있어요. 저장한 뒤 눌러 주세요", function () { location.reload(); }); }, 0);
-      else if (!/^#w/.test(location.hash)) window.dispatchEvent(new HashChangeEvent("hashchange"));
+      else if (!/^#w/.test(location.hash) || !edited) window.dispatchEvent(new HashChangeEvent("hashchange"));   // 쓰기 화면도 아직 안 고쳤으면 최신 내용으로 다시 채움
+      else setTimeout(function () { bar("다른 곳에서 바뀐 내용이 있어요. 눌러서 최신 내용 불러오기(지금 쓴 내용은 지워져요)", function () { location.reload(); }); }, 0);
     }
     BOOT.admin = r.admin;
     var had = Object.keys(r.acc || {}).length;
@@ -292,6 +306,14 @@ else {
   } catch (e) { shown = null; forget(); }
   if (!shown) document.querySelector("#app p").textContent = "불러오는 중이에요… 처음 한 번은 조금 걸려요.";
   ["pointerdown", "keydown"].forEach(function (n) { document.addEventListener(n, function () { touched = true; }, true); });
+  // 쓰기 화면에서 칸을 고쳤는지 기억해요(고쳤으면 최신 내용으로 덮지 않고 알려 줌)
+  ["input", "change"].forEach(function (n) { document.addEventListener(n, function (e) {
+    if (/^#w/.test(location.hash) && e.target.id !== "task" && e.target.closest && e.target.closest("#app")) edited = true;
+  }, true); });
+  document.addEventListener("pointerdown", function (e) {
+    if (/^#w/.test(location.hash) && e.target.closest && e.target.closest("#app canvas, #app .freq, #app #more")) edited = true;
+  }, true);
+  window.addEventListener("hashchange", function () { edited = false; });
   load();
 }
 </script>
