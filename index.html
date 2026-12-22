@@ -252,7 +252,9 @@ var APPS = [
   { key: "cert",  name: "이수증올리기", icon: "cert/icon-192.png",  url: "https://script.google.com/macros/s/AKfycbwWplTIDGou6a_Qe9wM7oMIAAknPgLf-0GGtgKJj51bYrrOI44T8libt49dszLiE96q/exec" },
   { key: "costume", name: "의상신청", icon: "costume/icon-192.png", noLogin: true },
   { key: "work", name: "업무분담", icon: "work/icon-192.png", noLogin: true },
-  { key: "manito", name: "마니또이벤트", icon: "manito/icon-192.png", url: "https://script.google.com/macros/s/AKfycbw6B2_bcFxMihtJxKTYI0UZUL-Ere9dENf6fhN6M8t9Nwqy1pYhiEutyG5cTVw5R3Bd/exec" }
+  { key: "manito", name: "마니또이벤트", icon: "manito/icon-192.png", url: "https://script.google.com/macros/s/AKfycbw6B2_bcFxMihtJxKTYI0UZUL-Ere9dENf6fhN6M8t9Nwqy1pYhiEutyG5cTVw5R3Bd/exec" },
+  // 원장님 일정표: 서버가 원장님·원감 코드에만 로그인을 내주고, 그때만 아이콘이 보여요
+  { key: "director", name: "원장님 일정표", icon: "director/icon-192.png", only: true, url: "https://script.google.com/macros/s/AKfycbwN6wQFUPLODWWp-QF857Ytmmd7l1hTcTATdTE1dxRJXFnqMhmtci2WgzeIWhgPmqNU/exec" }
 ];
 var KEY = "eunbit.tokens";
 var T = {};
@@ -266,7 +268,7 @@ function call(app, params) {
 }
 function loggedIn() { return APPS.some(function (a) { return T[a.key]; }); }
 function render() {
-  $("grid").innerHTML = APPS.map(function (a) {
+  $("grid").innerHTML = APPS.filter(function (a) { return !a.only || T[a.key]; }).map(function (a) {
     return '<button class="tile" data-k="' + a.key + '"><img src="' + a.icon + '" alt=""><span>' + a.name + '</span>' + '</button>';
   }).join("");
   Array.prototype.forEach.call(document.querySelectorAll("button.tile"), function (b) { b.onclick = function () { openApp(b.getAttribute("data-k")); }; });
