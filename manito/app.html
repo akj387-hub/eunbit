@@ -124,7 +124,10 @@ function rpc(fn, args) {
 function tokAll() { try { return JSON.parse(localStorage.getItem(EK) || "{}") || {}; } catch (e) { return {}; } }
 function tokGet() { return tokAll()[AK] || ""; }
 function tokSet(v) { try { var t = tokAll(); t[AK] = v; localStorage.setItem(EK, JSON.stringify(t)); } catch (e) {} }
-function tokDel() { try { var t = tokAll(); delete t[AK]; localStorage.setItem(EK, JSON.stringify(t)); } catch (e) {} }
+function tokDel() { try { var t = tokAll(); delete t[AK]; localStorage.setItem(EK, JSON.stringify(t)); localStorage.removeItem("manito.swr.d"); localStorage.removeItem("manito.swr.f"); } catch (e) {} }
+function swrGet(k) { try { var o = JSON.parse(localStorage.getItem("manito.swr." + k) || "null"); return o && o.t && o.t === tokGet() ? o.d : null; } catch (e) { return null; } }
+function swrSet(k, d) { try { localStorage.setItem("manito.swr." + k, JSON.stringify({ t: tokGet(), d: d })); } catch (e) {} }
+function swrDel() { try { localStorage.removeItem("manito.swr.d"); localStorage.removeItem("manito.swr.f"); } catch (e) {} }
 function call(fn, args) { return rpc(fn, [tokGet()].concat(args || [])).catch(function (e) { if (e.auth) { tokDel(); boot(); } throw e; }); }
 
 var $ = function (s) { return document.querySelector(s); };
@@ -142,17 +145,25 @@ function busy(b, on, txt) { if (on) { b.dataset.t = b.textContent; b.textContent
 })();
 
 /* 시작 */
+function startApp() {
+  $("#tabs").classList.remove("hide"); $("#adminTab").classList.toggle("hide", !D.me.manager);
+  setCandy(); show(view); showGuide();
+}
 function boot() {
   $("#tabs").classList.add("hide"); $("#candyTop").classList.add("hide");
   if (!tokGet()) { $("#login").classList.remove("hide"); $("#main").innerHTML = ""; return; }
   $("#login").classList.add("hide");
-  $("#main").innerHTML = '<div class="card mute">불러오는 중…</div>';
+  var cached = swrGet("d"), shown = false;
+  if (cached) { D = cached; shown = true; startApp(); }       // 전에 본 화면을 바로 보여 줘요
+  else $("#main").innerHTML = '<div class="card mute">불러오는 중… (처음 한 번만 조금 걸려요)</div>';
   call("getData").then(function (d) {
-    D = d; $("#tabs").classList.remove("hide"); $("#adminTab").classList.toggle("hide", !d.me.manager);
-    setCandy(); show(view); showGuide();
-  }).catch(function (e) { if (!e.auth) $("#main").innerHTML = '<div class="card">연결이 안 돼요. 잠시 뒤 다시 해 주세요.<br><small class="mute">' + esc(e.message) + '</small><br><button class="btn" onclick="boot()">다시 시도</button></div>'; });
+    var old = JSON.stringify(D); D = d; swrSet("d", d);
+    if (!shown) { startApp(); return; }
+    setCandy(); $("#adminTab").classList.toggle("hide", !D.me.manager);
+    if (old !== JSON.stringify(d) && (view === "home" || view === "guess" || view === "reveal")) show(view);   // 달라졌을 때만 다시 그려요
+  }).catch(function (e) { if (!e.auth && !shown) $("#main").innerHTML = '<div class="card">연결이 안 돼요. 잠시 뒤 다시 해 주세요.<br><small class="mute">' + esc(e.message) + '</small><br><button class="btn" onclick="boot()">다시 시도</button></div>'; });
 }
-function setCandy() { var c = $("#candyTop"); c.textContent = "🍬 " + D.candy + "개"; c.classList.remove("hide"); }
+function setCandy() { swrSet("d", D); var c = $("#candyTop"); c.textContent = "🍬 " + D.candy + "개"; c.classList.remove("hide"); }
 $("#lbtn").onclick = function () {
   var b = this, er = $("#lerr"); er.textContent = "";
   if ($("#code").value.trim().length < 4) { er.textContent = "코드를 확인해 주세요."; return; }
@@ -226,16 +237,36 @@ function tick() {
 }
 
 /* 피드 */
-function vFeed() {
+var PH = {}, PHtry = {};
+function vFeed(fresh) {
   view = "feed"; $("#fab").classList.toggle("hide", D.revealed);
-  $("#main").innerHTML = '<div class="card mute">불러오는 중…</div>';
-  call("getFeed").then(function (f) { feed = f; drawFeed(); }).catch(function (e) { $("#main").innerHTML = '<div class="card err">' + esc(e.message) + '</div>'; });
+  var c = fresh ? null : swrGet("f"), shown = false;
+  if (c) { feed = c; shown = true; drawFeed(); }
+  else $("#main").innerHTML = '<div class="card mute">불러오는 중…</div>';
+  call("getFeed").then(function (f) {
+    var same = shown && JSON.stringify(f) === JSON.stringify(feed);
+    feed = f; swrSet("f", f);
+    if (view !== "feed") return;
+    var typing = document.activeElement && document.activeElement.tagName === "INPUT" && document.activeElement.value;
+    if (!same && !typing) drawFeed(); else if (!shown) drawFeed();
+    loadPhotos();
+  }).catch(function (e) { if (!shown) $("#main").innerHTML = '<div class="card err">' + esc(e.message) + '</div>'; });
+}
+function fillPhotos() {
+  Array.prototype.forEach.call(document.querySelectorAll(".pimg"), function (el) { var u = PH[el.dataset.id]; if (u && !el.firstChild) { var im = new Image(); im.src = u; im.style.cssText = "width:100%;border-radius:14px;margin:8px 0;display:block"; el.appendChild(im); } });
+}
+function loadPhotos() {
+  var need = feed.map(function (p) { return p.id; }).filter(function (id) { return !PH[id] && !PHtry[id]; });
+  fillPhotos();
+  if (!need.length) return;
+  need.forEach(function (id) { PHtry[id] = 1; });
+  call("getPhotos", [need]).then(function (m) { Object.keys(m).forEach(function (k) { PH[k] = m[k]; }); if (view === "feed") fillPhotos(); }).catch(function () { need.forEach(function (id) { delete PHtry[id]; }); });
 }
 function drawFeed() {
   if (!feed.length) { $("#main").innerHTML = '<div class="card" style="text-align:center">아직 아무 흔적이 없어요.<br>오른쪽 아래 ➕ 를 눌러 첫 흔적을 남겨 볼까요? ✏️</div>'; return; }
   $("#main").innerHTML = feed.map(function (p) {
     return '<div class="card post" data-id="' + p.id + '"><div class="meta"><span>🤫 익명의 마니또 <span class="kind">' + esc(D.kinds[p.kind] || "") + '</span></span><span>' + esc(p.at.slice(5, 16)) + '</span></div>' +
-      (p.text ? '<div>' + esc(p.text).replace(/\n/g, "<br>") + '</div>' : "") + (p.photo ? '<img src="' + p.photo + '" alt="">' : "") +
+      (p.text ? '<div>' + esc(p.text).replace(/\n/g, "<br>") + '</div>' : "") + '<div class="pimg" data-id="' + p.id + '"></div>' +
       '<div class="acts"><button data-a="h">' + (p.iHeart ? "❤️" : "🤍") + " " + p.hearts + '</button><button>💬 ' + p.comments.length + '</button>' + (p.mine ? '<button data-a="d">🗑 지우기</button>' : "") + '</div>' +
       p.comments.map(function (c) { return '<div class="cm"><span>🤫 ' + esc(c.text) + '</span>' + (c.mine ? '<button data-a="dc" data-c="' + c.id + '" style="border:0;background:none">✕</button>' : "") + '</div>'; }).join("") +
       '<div class="cmform"><input maxlength="150" placeholder="익명 댓글 (+🍬1)"><button data-a="c">달기</button></div></div>';
@@ -245,12 +276,13 @@ function drawFeed() {
     el.onclick = function (ev) {
       var a = ev.target.dataset && ev.target.dataset.a; if (!a) return;
       if (a === "h") call("toggleHeart", [id]).then(vFeed).catch(function (e) { toast(e.message); });
-      if (a === "d" && confirm("내 글을 지울까요?")) call("deleteMine", [id]).then(function () { return call("getData"); }).then(function (d) { D = d; setCandy(); vFeed(); }).catch(function (e) { toast(e.message); });
-      if (a === "dc") call("deleteMine", [ev.target.dataset.c]).then(function () { return call("getData"); }).then(function (d) { D = d; setCandy(); vFeed(); }).catch(function (e) { toast(e.message); });
+      if (a === "d" && confirm("내 글을 지울까요?")) call("deleteMine", [id]).then(function () { return call("getData"); }).then(function (d) { D = d; setCandy(); vFeed(true); }).catch(function (e) { toast(e.message); });
+      if (a === "dc") call("deleteMine", [ev.target.dataset.c]).then(function () { return call("getData"); }).then(function (d) { D = d; setCandy(); vFeed(true); }).catch(function (e) { toast(e.message); });
       if (a === "c") { var inp = el.querySelector(".cmform input"), t = inp.value.trim(); if (!t) return; ev.target.disabled = true;
-        call("addComment", [id, t]).then(function (r) { D.candy = r.candy; D.todayCandy = r.todayCandy; setCandy(); toast("댓글 완료! 🍬 오늘 " + r.todayCandy + "/" + D.cap); vFeed(); }).catch(function (e) { toast(e.message); ev.target.disabled = false; }); }
+        call("addComment", [id, t]).then(function (r) { D.candy = r.candy; D.todayCandy = r.todayCandy; setCandy(); toast("댓글 완료! 🍬 오늘 " + r.todayCandy + "/" + D.cap); vFeed(true); }).catch(function (e) { toast(e.message); ev.target.disabled = false; }); }
     };
   });
+  fillPhotos();
 }
 
 /* 흔적 올리기 (피드 맨 위 글쓰기 상자) */
@@ -276,7 +308,7 @@ function bindComposer() {
   $("#pic").onchange = function () { var f = this.files[0]; if (!f) { photo = ""; $("#prev").innerHTML = ""; return; } shrink(f).then(function (u) { photo = u; $("#prev").innerHTML = '<img src="' + u + '" style="width:100%;border-radius:14px">'; }).catch(function () { $("#perr").textContent = "사진을 줄이지 못했어요. 다른 사진으로 해 주세요."; }); };
   $("#send").onclick = function () {
     var b = this; $("#perr").textContent = ""; busy(b, true, "올리는 중…");
-    call("addPost", [kind, $("#txt").value, photo]).then(function (r) { D.candy = r.candy; D.todayCandy = r.todayCandy; setCandy(); toast("올렸어요! 🍬 오늘 " + r.todayCandy + "/" + D.cap); closeSheet(); vFeed(); })
+    call("addPost", [kind, $("#txt").value, photo]).then(function (r) { D.candy = r.candy; D.todayCandy = r.todayCandy; setCandy(); toast("올렸어요! 🍬 오늘 " + r.todayCandy + "/" + D.cap); closeSheet(); vFeed(true); })
       .catch(function (e) { $("#perr").textContent = e.message; busy(b, false); });
   };
 }
