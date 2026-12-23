@@ -8,111 +8,76 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-title" content="원장님일정">
-<meta name="theme-color" content="#10531f">
+<meta name="theme-color" content="#e57ba3">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <style>
-:root{--bg:#f4f6fb;--card:#fff;--ink:#14213d;--sub:#4a5578;--line:#b9c2da;--main:#1d4ed8;--mainink:#fff;--sun:#c81e1e;--sat:#1d4ed8;--sel:#fff1a8;--z:1}
-body.d5{--bg:#f3effa;--card:#fff;--ink:#2b1d4a;--sub:#594a7d;--line:#c6b8e6;--main:#6d28d9;--sel:#e9dcff}
-*{box-sizing:border-box}
-[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;font-size:calc(20px * var(--z));font-weight:600;padding-bottom:120px}
-button,input{font:inherit;color:inherit}
-button{cursor:pointer;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:.45em .7em}
-.on{background:var(--main)!important;color:var(--mainink)!important;border-color:var(--main)!important}
-.wrap{max-width:1150px;margin:0 auto;padding:10px}
-.tabs{display:flex;flex-wrap:wrap;gap:6px;background:#333;padding:8px;justify-content:center}
-.tabs button{background:#fff;color:#111;border:0;font-size:16px}
-.tabs .on{background:#ffd60a!important;color:#000!important}
-header{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
-header h1{font-size:1.5em;margin:0;flex:1;min-width:8em}
-.nav{display:flex;align-items:center;gap:8px}
-.nav b{font-size:1.5em;min-width:6em;text-align:center}
-.big{font-size:1.2em;min-width:2.6em}
-.month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
-.dow{text-align:center;font-size:1.05em;padding:4px}
-.day{background:var(--card);border:2px solid var(--line);border-radius:12px;min-height:6.2em;padding:3px;text-align:left;display:flex;flex-direction:column;gap:3px;overflow:hidden}
-.day .n{font-size:1.35em;line-height:1.1}
-.day.today{border:5px solid var(--main)}
-.day.pick{background:var(--sel)}
+:root{--bg:#f6f3ff;--sky:#ece5ff;--paper:#fff;--ink:#37334a;--muted:#6f6990;--line:#e7e1fa;--soft:#f1edff;--accent:#8f7cf0;--accent-dk:#715dd6;--accent-soft:#ece6ff;
+--sun:#e0506f;--sat:#5a72c8;--shadow:0 2px 0 var(--line),0 8px 22px rgba(143,124,240,.10);--z:1;
+--f-display:"Jua","Noto Sans KR","Malgun Gothic",sans-serif;--f-body:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:linear-gradient(var(--sky) 0,var(--bg) 260px) no-repeat,var(--bg);color:var(--ink);font-family:var(--f-body);font-size:calc(18px * var(--z));font-weight:500;line-height:1.45}
+.wrap{max-width:1240px;margin:0 auto;padding:16px 16px 30px;display:flex;flex-direction:column;gap:14px;position:relative}
+.clouds{position:absolute;inset:0 0 auto 0;height:100px;pointer-events:none}
+.clouds i{position:absolute;background:var(--paper);border-radius:99px;opacity:.75}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;position:relative}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:52px;height:52px;border-radius:17px;background:var(--accent);display:grid;place-items:center;box-shadow:0 3px 0 var(--accent-dk)}
+h1,h2,h3{font-family:var(--f-display);font-weight:400;margin:0}
+h1{font-size:2em}h2{font-size:1.4em}h3{font-size:1.1em;color:var(--muted);margin:14px 0 6px}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+button{border:2px solid var(--line);background:var(--paper);border-radius:99px;padding:6px 16px}
+.on{background:var(--accent)!important;color:#fff!important;border-color:var(--accent)!important}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+.sheet{background:var(--paper);border-radius:26px;padding:16px;box-shadow:var(--shadow);min-width:0}
+.cal-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.cal-head h2{flex:1;text-align:center;font-size:1.8em}
+.icon-btn{width:52px;height:52px;border-radius:50%;padding:0;font-size:1.7em;line-height:1;font-family:var(--f-display);color:var(--accent-dk)}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;font-size:.78em;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px;background:var(--soft);border-radius:99px;padding:2px 12px}
+.legend i{width:10px;height:10px;border-radius:50%}
+.month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.dow{text-align:center;padding:2px;color:var(--muted);font-family:var(--f-display)}
 .sun{color:var(--sun)}.sat{color:var(--sat)}
-.tag{font-size:.72em;line-height:1.25;border-radius:6px;padding:1px 4px;color:#fff;background:var(--c);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;word-break:break-all}
-.panel{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:12px;margin-top:10px}
-.panel h2{margin:0 0 8px;font-size:1.35em}
-.item{display:flex;gap:10px;align-items:center;width:100%;text-align:left;margin-bottom:8px;border-left:14px solid var(--c);font-size:1.15em}
-.item small{color:var(--sub);font-size:.8em;display:block}
-.item .done{margin-left:auto;font-size:.8em;white-space:nowrap}
-.empty{color:var(--sub);margin:4px 0}
-.two{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:12px;align-items:start}
-.two .panel{margin-top:0}
-.todaybox{border:5px solid var(--main);margin-bottom:10px}
-.todaybox .item{font-size:1.45em}
-.week{display:flex;flex-direction:column;gap:8px}
-.wrow{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;gap:10px;align-items:start;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:10px}
-.wrow.today{border:5px solid var(--main)}
-.wrow .d{font-size:1.5em;text-align:center}
-.wrow .item{margin-bottom:5px}
-.fab{position:fixed;right:18px;bottom:18px;background:var(--main);color:var(--mainink);border:4px solid #fff;border-radius:99px;font-size:1.6em;padding:.3em .8em;box-shadow:0 6px 20px rgba(0,0,0,.4)}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:12px;z-index:5}
-.sheet{background:var(--card);border-radius:22px;padding:16px;width:min(640px,100%)}
-.sheet h3{margin:14px 0 6px;font-size:1.05em;color:var(--sub)}
+.day{border:0;border-radius:14px;background:var(--paper);text-align:left;padding:5px;display:flex;flex-direction:column;gap:3px;min-width:0;min-height:max(5.4em,calc((100vh - 300px) / 6));box-shadow:0 0 0 1.5px var(--line)}
+.day:hover{box-shadow:0 0 0 2px var(--accent-soft)}
+.day .n{font-family:var(--f-display);font-size:1.3em;line-height:1.2;align-self:flex-start;padding:0 7px}
+.day.today .n{background:var(--accent);color:#fff;border-radius:10px}
+.day.pick{box-shadow:0 0 0 3px var(--accent)}
+.tag{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;word-break:break-all;font-family:var(--f-display);font-size:.82em;line-height:1.25;border-radius:8px;padding:1px 6px;background:color-mix(in srgb,var(--c) 16%,#fff);color:color-mix(in srgb,var(--c) 80%,#000)}
+.side{display:flex;flex-direction:column;gap:14px;position:sticky;top:12px}
+.panel h2{margin-bottom:10px}
+.item{display:flex;gap:8px;align-items:center;width:100%;text-align:left;margin-bottom:8px;border:0;border-radius:16px;padding:10px 14px;background:color-mix(in srgb,var(--c) 13%,#fff);color:color-mix(in srgb,var(--c) 75%,#000);font-family:var(--f-display);font-size:1.15em}
+.item small{display:block;font-family:var(--f-body);font-size:.75em;color:var(--muted)}
+.item .done{margin-left:auto;white-space:nowrap;font-size:.8em}
+.empty{padding:14px;text-align:center;color:var(--muted);margin:0}
+.fab{font-family:var(--f-display);font-size:1.45em;background:var(--accent);color:#fff;border:0;padding:12px;width:100%;box-shadow:0 4px 0 var(--accent-dk)}
+.fab:active{transform:translateY(2px);box-shadow:0 2px 0 var(--accent-dk)}
+.modal{position:fixed;inset:0;background:rgba(55,51,74,.55);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:12px;z-index:5}
+.modal .sheet{width:min(640px,100%)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.sheet select{font:inherit;font-size:1.2em;padding:.4em;border:3px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink)}
-.sheet input{width:100%;padding:.55em;border:3px solid var(--line);border-radius:14px;background:var(--card);margin-top:8px}
-.acts{display:flex;gap:10px;margin-top:18px}
-.acts button{flex:1;font-size:1.25em;padding:.6em}
-#warn{position:sticky;top:0;z-index:4;background:#b91c1c;color:#fff;text-align:center;padding:10px}
-.note{font-size:16px;color:var(--sub);text-align:center}
-@media(max-width:760px){
-  body{font-size:calc(17px * var(--z))}
-  .two{grid-template-columns:minmax(0,1fr)}
-  .day{min-height:4.6em;padding:2px}
-  .tag{font-size:.68em;padding:1px 2px}
-  .wrow{grid-template-columns:3.6em minmax(0,1fr)}
-  .wrow>button.add{grid-column:2;justify-self:start}
-}
-
-body.d5{--bg:#fbf7ea;--card:#fffdf6;--ink:#14261a;--sub:#3f5345;--line:#c9bd8f;--main:#10531f;--sel:#e2efc9;--sun:#c40000;--sat:#0b37c9;padding-bottom:12px}
-header{flex-direction:column;gap:2px;position:relative;margin:2px 0 8px}
-header h1{flex:none;font-size:2em;color:var(--main);letter-spacing:.02em}
-.nav b{color:var(--main)}
-#prev,#next{background:var(--main);color:#fff;border-color:var(--main)}
-#zoom{position:absolute;right:0;top:4px}
-.two{grid-template-columns:minmax(0,1.85fr) minmax(0,1fr)}
-.month{gap:0;border:2px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}
-.dow{background:#f6e9b8;border-bottom:2px solid var(--line)}
-.month>div:empty{border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
-.day{border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;min-height:max(5em,calc((100vh - 300px) / 6))}
-.day .n{font-size:1.55em;font-weight:800;align-self:center}
-.day.today{border:4px solid var(--main)}
-.day.pick{background:var(--sel);box-shadow:inset 0 0 0 4px var(--main)}
-.day.pick .n{background:var(--main);color:#fff;border-radius:10px;padding:0 .3em}
-.side{display:flex;flex-direction:column;gap:12px}
-.side .panel{border-color:var(--main);padding:0 10px 4px;overflow:hidden}
-.side .panel h2{margin:0 -10px 10px;background:var(--main);color:#fff;text-align:center;padding:8px}
-#fab{position:static;width:100%;border:0;border-radius:18px;font-size:1.6em;padding:.45em;box-shadow:0 4px 12px rgba(16,83,31,.3)}
-.verse{margin-top:12px;border:2px solid var(--line);border-radius:16px;min-height:96px;display:flex;align-items:center;justify-content:center;text-align:center;padding:10px 20px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%201200%20130%22%20preserveAspectRatio%3D%22xMidYMid%20slice%22%3E%3Crect%20width%3D%221200%22%20height%3D%22130%22%20fill%3D%22%23f8edd0%22/%3E%3Ccircle%20cx%3D%22190%22%20cy%3D%2262%22%20r%3D%2270%22%20fill%3D%22%23fff8dc%22/%3E%3Cg%20fill%3D%22%238a5a2b%22%3E%3Crect%20x%3D%22183%22%20y%3D%2215%22%20width%3D%2214%22%20height%3D%22100%22%20rx%3D%223%22/%3E%3Crect%20x%3D%22160%22%20y%3D%2238%22%20width%3D%2260%22%20height%3D%2213%22%20rx%3D%223%22/%3E%3C/g%3E%3Cpath%20d%3D%22M0%20112q90%20-10%20190%20-55%22%20stroke%3D%22%238a7a4a%22%20stroke-width%3D%225%22%20fill%3D%22none%22/%3E%3Cellipse%20cx%3D%2220%22%20cy%3D%2297%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%237d9440%22%20transform%3D%22rotate%28-45%2020%2097%29%22/%3E%3Cellipse%20cx%3D%2228%22%20cy%3D%22123%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%2397ab55%22%20transform%3D%22rotate%2815%2028%20123%29%22/%3E%3Cellipse%20cx%3D%2245%22%20cy%3D%2290%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%237d9440%22%20transform%3D%22rotate%28-45%2045%2090%29%22/%3E%3Cellipse%20cx%3D%2253%22%20cy%3D%22116%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%2397ab55%22%20transform%3D%22rotate%2815%2053%20116%29%22/%3E%3Cellipse%20cx%3D%2270%22%20cy%3D%2283%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%237d9440%22%20transform%3D%22rotate%28-45%2070%2083%29%22/%3E%3Cellipse%20cx%3D%2278%22%20cy%3D%22109%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%2397ab55%22%20transform%3D%22rotate%2815%2078%20109%29%22/%3E%3Cellipse%20cx%3D%2295%22%20cy%3D%2276%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%237d9440%22%20transform%3D%22rotate%28-45%2095%2076%29%22/%3E%3Cellipse%20cx%3D%22103%22%20cy%3D%22102%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%2397ab55%22%20transform%3D%22rotate%2815%20103%20102%29%22/%3E%3Cellipse%20cx%3D%22120%22%20cy%3D%2269%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%237d9440%22%20transform%3D%22rotate%28-45%20120%2069%29%22/%3E%3Cellipse%20cx%3D%22128%22%20cy%3D%2295%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%2397ab55%22%20transform%3D%22rotate%2815%20128%2095%29%22/%3E%3Cellipse%20cx%3D%22145%22%20cy%3D%2262%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%237d9440%22%20transform%3D%22rotate%28-45%20145%2062%29%22/%3E%3Cellipse%20cx%3D%22153%22%20cy%3D%2288%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%2397ab55%22%20transform%3D%22rotate%2815%20153%2088%29%22/%3E%3Cellipse%20cx%3D%22170%22%20cy%3D%2255%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%237d9440%22%20transform%3D%22rotate%28-45%20170%2055%29%22/%3E%3Cellipse%20cx%3D%22178%22%20cy%3D%2281%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%2397ab55%22%20transform%3D%22rotate%2815%20178%2081%29%22/%3E%3Cpath%20d%3D%22M1200%20112q-90%20-10%20-190%20-55%22%20stroke%3D%22%238a7a4a%22%20stroke-width%3D%225%22%20fill%3D%22none%22/%3E%3Cellipse%20cx%3D%221180%22%20cy%3D%2297%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%237d9440%22%20transform%3D%22rotate%2845%201180%2097%29%22/%3E%3Cellipse%20cx%3D%221172%22%20cy%3D%22123%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%2397ab55%22%20transform%3D%22rotate%28-15%201172%20123%29%22/%3E%3Cellipse%20cx%3D%221155%22%20cy%3D%2290%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%237d9440%22%20transform%3D%22rotate%2845%201155%2090%29%22/%3E%3Cellipse%20cx%3D%221147%22%20cy%3D%22116%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%2397ab55%22%20transform%3D%22rotate%28-15%201147%20116%29%22/%3E%3Cellipse%20cx%3D%221130%22%20cy%3D%2283%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%237d9440%22%20transform%3D%22rotate%2845%201130%2083%29%22/%3E%3Cellipse%20cx%3D%221122%22%20cy%3D%22109%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%2397ab55%22%20transform%3D%22rotate%28-15%201122%20109%29%22/%3E%3Cellipse%20cx%3D%221105%22%20cy%3D%2276%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%237d9440%22%20transform%3D%22rotate%2845%201105%2076%29%22/%3E%3Cellipse%20cx%3D%221097%22%20cy%3D%22102%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%2397ab55%22%20transform%3D%22rotate%28-15%201097%20102%29%22/%3E%3Cellipse%20cx%3D%221080%22%20cy%3D%2269%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%237d9440%22%20transform%3D%22rotate%2845%201080%2069%29%22/%3E%3Cellipse%20cx%3D%221072%22%20cy%3D%2295%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%2397ab55%22%20transform%3D%22rotate%28-15%201072%2095%29%22/%3E%3Cellipse%20cx%3D%221055%22%20cy%3D%2262%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%237d9440%22%20transform%3D%22rotate%2845%201055%2062%29%22/%3E%3Cellipse%20cx%3D%221047%22%20cy%3D%2288%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%2397ab55%22%20transform%3D%22rotate%28-15%201047%2088%29%22/%3E%3Cellipse%20cx%3D%221030%22%20cy%3D%2255%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%237d9440%22%20transform%3D%22rotate%2845%201030%2055%29%22/%3E%3Cellipse%20cx%3D%221022%22%20cy%3D%2281%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%2397ab55%22%20transform%3D%22rotate%28-15%201022%2081%29%22/%3E%3C/svg%3E") center/cover}
-.verse p{margin:0;font-family:"Gowun Batang","Batang",serif;font-weight:700;font-size:1.25em;line-height:1.45;word-break:keep-all;background:rgba(255,253,244,.88);border-radius:12px;padding:6px 16px;max-width:64%}
-.verse small{font-size:.75em;white-space:nowrap}
-@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}#zoom{position:static}.verse p{max-width:100%}.day{min-height:4.6em}}
+.sheet input,.sheet select{width:100%;padding:.55em;margin-top:8px;border:2px solid var(--line);border-radius:14px;background:var(--soft)}
+.sheet select{width:auto;margin:0}
+.acts{display:flex;gap:10px;margin-top:16px}.acts button{flex:1;font-family:var(--f-display);font-size:1.25em;padding:.55em}
+#warn{position:sticky;top:0;z-index:4;background:var(--sun);color:#fff;text-align:center;padding:10px}
+.note{font-size:.8em;color:var(--muted);text-align:center;margin:0}.note a{color:var(--accent-dk)}
+footer{text-align:center;font-family:"Gowun Dodum",sans-serif;color:var(--muted)}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}.side{position:static}}
+@media(max-width:560px){body{font-size:calc(15px * var(--z))}.sheet{padding:10px}.month{gap:3px}.day{min-height:4.8em;padding:2px;border-radius:10px}.day .n{font-size:1.1em;padding:0 4px}.tag{font-size:.72em;padding:0 2px}.cal-head{gap:5px}.icon-btn{width:40px;height:40px}.cal-head h2{font-size:1.35em}}
+:root{--bg:#fff4f8;--sky:#ffe2ee;--line:#f6dbe6;--soft:#ffeef5;--accent:#e57ba3;--accent-dk:#c25680;--accent-soft:#ffe3ee}
 </style>
-<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&display=swap" rel="stylesheet">
 </head>
 <body class="d5">
 <form class="modal" id="login" hidden><div class="sheet"><h2>원장님 일정표</h2><p>은빛도담 코드를 넣어 주세요.</p><input id="code" type="password" autocomplete="off" aria-label="코드"><p id="lerr" class="sun"></p><div class="acts"><button class="on">들어가기</button></div></div></form>
 <div id="warn" hidden></div>
 <div class="wrap">
+  <div class="clouds" aria-hidden="true"><i style="left:38%;top:8px;width:90px;height:26px"></i><i style="left:42%;top:0;width:44px;height:36px"></i><i style="right:17%;top:30px;width:70px;height:20px"></i></div>
   <header>
-    <h1>원장님 일정표</h1>
-    <div class="nav">
-      <button class="big" id="prev" aria-label="이전">◀</button>
-      <b id="title"></b>
-      <button class="big" id="next" aria-label="다음">▶</button>
-      <button id="now">오늘</button>
-    </div>
+    <div class="brand"><div class="logo"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18M8 15h3"/></svg></div><h1>원장님 일정표</h1></div>
     <button id="zoom">글씨 크게</button>
   </header>
   <div id="view"></div>
-  <div class="verse"><p>여호와는 나의 목자시니 내가 부족함이 없으리로다 <small>(시편 23:1)</small></p></div>
   <p class="note" id="status"></p>
+  <footer>국공립은빛도담어린이집</footer>
   <p class="note"><a href="../index.html">은빛도담 홈</a></p>
 </div>
 <div class="modal" id="modal" hidden><div class="sheet" id="sheet"></div></div>
@@ -228,10 +193,12 @@ function monthHTML(){
   return h+"</div>";
 }
 function render(){
-  document.body.style.setProperty("--z",[1,1.18,1.35][zoom]);
+  document.body.style.setProperty("--z",[1,1.15,1.3][zoom]);
   $("zoom").textContent=zoom===2?"글씨 보통":zoom?"글씨 더 크게":"글씨 크게";
+  var legend=[["#15803d","행사"],["#b45309","연차"],["#1d4ed8","회의"],["#0f766e","상담"],["#b91c1c","서류마감"]].map(function(a){return'<span><i style="background:'+a[0]+'"></i>'+a[1]+'</span>'}).join("");
+  $("view").innerHTML='<div class="two"><div class="sheet"><div class="cal-head"><button class="icon-btn" id="prev" aria-label="이전 달">‹</button><h2 id="title"></h2><button id="now">이번 달</button><button class="icon-btn" id="next" aria-label="다음 달">›</button></div><div class="legend">'+legend+'</div>'+monthHTML()+'</div>'
+    +'<div class="side"><div class="sheet panel">'+listHTML(pick)+'</div>'+(DATA.edit?'<button class="fab" id="fab">＋ 일정 넣기</button>':"")+'</div></div>';
   $("title").textContent=cur.getFullYear()+"년 "+(cur.getMonth()+1)+"월";
-  $("view").innerHTML='<div class="two"><div>'+monthHTML()+'</div><div class="side"><div class="panel">'+listHTML(pick)+'</div>'+(DATA.edit?'<button class="fab" id="fab">＋ 일정 넣기</button>':"")+'</div></div>';
 }
 function md(s){var d=toD(s);return(d.getMonth()+1)+"월 "+d.getDate()+"일"}
 function before(s){var d=toD(s);d.setDate(d.getDate()-1);return iso(d)}
