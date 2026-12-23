@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-title" content="원장님일정">
-<meta name="theme-color" content="#6d28d9">
+<meta name="theme-color" content="#10531f">
 <style>
 :root{--bg:#f4f6fb;--card:#fff;--ink:#14213d;--sub:#4a5578;--line:#b9c2da;--main:#1d4ed8;--mainink:#fff;--sun:#c81e1e;--sat:#1d4ed8;--sel:#fff1a8;--z:1}
 body.d5{--bg:#f3effa;--card:#fff;--ink:#2b1d4a;--sub:#594a7d;--line:#c6b8e6;--main:#6d28d9;--sel:#e9dcff}
@@ -69,7 +69,32 @@ header h1{font-size:1.5em;margin:0;flex:1;min-width:8em}
   .wrow{grid-template-columns:3.6em minmax(0,1fr)}
   .wrow>button.add{grid-column:2;justify-self:start}
 }
+
+body.d5{--bg:#fbf7ea;--card:#fffdf6;--ink:#14261a;--sub:#3f5345;--line:#c9bd8f;--main:#10531f;--sel:#e2efc9;--sun:#c40000;--sat:#0b37c9;padding-bottom:12px}
+header{flex-direction:column;gap:2px;position:relative;margin:2px 0 8px}
+header h1{flex:none;font-size:2em;color:var(--main);letter-spacing:.02em}
+.nav b{color:var(--main)}
+#prev,#next{background:var(--main);color:#fff;border-color:var(--main)}
+#zoom{position:absolute;right:0;top:4px}
+.two{grid-template-columns:minmax(0,1.85fr) minmax(0,1fr)}
+.month{gap:0;border:2px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}
+.dow{background:#f6e9b8;border-bottom:2px solid var(--line)}
+.month>div:empty{border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.day{border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;min-height:max(5em,calc((100vh - 300px) / 6))}
+.day .n{font-size:1.55em;font-weight:800;align-self:center}
+.day.today{border:4px solid var(--main)}
+.day.pick{background:var(--sel);box-shadow:inset 0 0 0 4px var(--main)}
+.day.pick .n{background:var(--main);color:#fff;border-radius:10px;padding:0 .3em}
+.side{display:flex;flex-direction:column;gap:12px}
+.side .panel{border-color:var(--main);padding:0 10px 4px;overflow:hidden}
+.side .panel h2{margin:0 -10px 10px;background:var(--main);color:#fff;text-align:center;padding:8px}
+#fab{position:static;width:100%;border:0;border-radius:18px;font-size:1.6em;padding:.45em;box-shadow:0 4px 12px rgba(16,83,31,.3)}
+.verse{margin-top:12px;border:2px solid var(--line);border-radius:16px;min-height:96px;display:flex;align-items:center;justify-content:center;text-align:center;padding:10px 20px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%201200%20130%22%20preserveAspectRatio%3D%22xMidYMid%20slice%22%3E%3Crect%20width%3D%221200%22%20height%3D%22130%22%20fill%3D%22%23f8edd0%22/%3E%3Ccircle%20cx%3D%22190%22%20cy%3D%2262%22%20r%3D%2270%22%20fill%3D%22%23fff8dc%22/%3E%3Cg%20fill%3D%22%238a5a2b%22%3E%3Crect%20x%3D%22183%22%20y%3D%2215%22%20width%3D%2214%22%20height%3D%22100%22%20rx%3D%223%22/%3E%3Crect%20x%3D%22160%22%20y%3D%2238%22%20width%3D%2260%22%20height%3D%2213%22%20rx%3D%223%22/%3E%3C/g%3E%3Cpath%20d%3D%22M0%20112q90%20-10%20190%20-55%22%20stroke%3D%22%238a7a4a%22%20stroke-width%3D%225%22%20fill%3D%22none%22/%3E%3Cellipse%20cx%3D%2220%22%20cy%3D%2297%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%237d9440%22%20transform%3D%22rotate%28-45%2020%2097%29%22/%3E%3Cellipse%20cx%3D%2228%22%20cy%3D%22123%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%2397ab55%22%20transform%3D%22rotate%2815%2028%20123%29%22/%3E%3Cellipse%20cx%3D%2245%22%20cy%3D%2290%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%237d9440%22%20transform%3D%22rotate%28-45%2045%2090%29%22/%3E%3Cellipse%20cx%3D%2253%22%20cy%3D%22116%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%2397ab55%22%20transform%3D%22rotate%2815%2053%20116%29%22/%3E%3Cellipse%20cx%3D%2270%22%20cy%3D%2283%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%237d9440%22%20transform%3D%22rotate%28-45%2070%2083%29%22/%3E%3Cellipse%20cx%3D%2278%22%20cy%3D%22109%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%2397ab55%22%20transform%3D%22rotate%2815%2078%20109%29%22/%3E%3Cellipse%20cx%3D%2295%22%20cy%3D%2276%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%237d9440%22%20transform%3D%22rotate%28-45%2095%2076%29%22/%3E%3Cellipse%20cx%3D%22103%22%20cy%3D%22102%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%2397ab55%22%20transform%3D%22rotate%2815%20103%20102%29%22/%3E%3Cellipse%20cx%3D%22120%22%20cy%3D%2269%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%237d9440%22%20transform%3D%22rotate%28-45%20120%2069%29%22/%3E%3Cellipse%20cx%3D%22128%22%20cy%3D%2295%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%2397ab55%22%20transform%3D%22rotate%2815%20128%2095%29%22/%3E%3Cellipse%20cx%3D%22145%22%20cy%3D%2262%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%237d9440%22%20transform%3D%22rotate%28-45%20145%2062%29%22/%3E%3Cellipse%20cx%3D%22153%22%20cy%3D%2288%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%2397ab55%22%20transform%3D%22rotate%2815%20153%2088%29%22/%3E%3Cellipse%20cx%3D%22170%22%20cy%3D%2255%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%237d9440%22%20transform%3D%22rotate%28-45%20170%2055%29%22/%3E%3Cellipse%20cx%3D%22178%22%20cy%3D%2281%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%2397ab55%22%20transform%3D%22rotate%2815%20178%2081%29%22/%3E%3Cpath%20d%3D%22M1200%20112q-90%20-10%20-190%20-55%22%20stroke%3D%22%238a7a4a%22%20stroke-width%3D%225%22%20fill%3D%22none%22/%3E%3Cellipse%20cx%3D%221180%22%20cy%3D%2297%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%237d9440%22%20transform%3D%22rotate%2845%201180%2097%29%22/%3E%3Cellipse%20cx%3D%221172%22%20cy%3D%22123%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%2397ab55%22%20transform%3D%22rotate%28-15%201172%20123%29%22/%3E%3Cellipse%20cx%3D%221155%22%20cy%3D%2290%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%237d9440%22%20transform%3D%22rotate%2845%201155%2090%29%22/%3E%3Cellipse%20cx%3D%221147%22%20cy%3D%22116%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%2397ab55%22%20transform%3D%22rotate%28-15%201147%20116%29%22/%3E%3Cellipse%20cx%3D%221130%22%20cy%3D%2283%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%237d9440%22%20transform%3D%22rotate%2845%201130%2083%29%22/%3E%3Cellipse%20cx%3D%221122%22%20cy%3D%22109%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%2397ab55%22%20transform%3D%22rotate%28-15%201122%20109%29%22/%3E%3Cellipse%20cx%3D%221105%22%20cy%3D%2276%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%237d9440%22%20transform%3D%22rotate%2845%201105%2076%29%22/%3E%3Cellipse%20cx%3D%221097%22%20cy%3D%22102%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%2397ab55%22%20transform%3D%22rotate%28-15%201097%20102%29%22/%3E%3Cellipse%20cx%3D%221080%22%20cy%3D%2269%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%237d9440%22%20transform%3D%22rotate%2845%201080%2069%29%22/%3E%3Cellipse%20cx%3D%221072%22%20cy%3D%2295%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%2397ab55%22%20transform%3D%22rotate%28-15%201072%2095%29%22/%3E%3Cellipse%20cx%3D%221055%22%20cy%3D%2262%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%237d9440%22%20transform%3D%22rotate%2845%201055%2062%29%22/%3E%3Cellipse%20cx%3D%221047%22%20cy%3D%2288%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%2397ab55%22%20transform%3D%22rotate%28-15%201047%2088%29%22/%3E%3Cellipse%20cx%3D%221030%22%20cy%3D%2255%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%237d9440%22%20transform%3D%22rotate%2845%201030%2055%29%22/%3E%3Cellipse%20cx%3D%221022%22%20cy%3D%2281%22%20rx%3D%2221%22%20ry%3D%228%22%20fill%3D%22%2397ab55%22%20transform%3D%22rotate%28-15%201022%2081%29%22/%3E%3C/svg%3E") center/cover}
+.verse p{margin:0;font-family:"Gowun Batang","Batang",serif;font-weight:700;font-size:1.25em;line-height:1.45;word-break:keep-all;background:rgba(255,253,244,.88);border-radius:12px;padding:6px 16px;max-width:64%}
+.verse small{font-size:.75em;white-space:nowrap}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}#zoom{position:static}.verse p{max-width:100%}.day{min-height:4.6em}}
 </style>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&display=swap" rel="stylesheet">
 </head>
 <body class="d5">
 <form class="modal" id="login" hidden><div class="sheet"><h2>원장님 일정표</h2><p>은빛도담 코드를 넣어 주세요.</p><input id="code" type="password" autocomplete="off" aria-label="코드"><p id="lerr" class="sun"></p><div class="acts"><button class="on">들어가기</button></div></div></form>
@@ -86,10 +111,10 @@ header h1{font-size:1.5em;margin:0;flex:1;min-width:8em}
     <button id="zoom">글씨 크게</button>
   </header>
   <div id="view"></div>
+  <div class="verse"><p>여호와는 나의 목자시니 내가 부족함이 없으리로다 <small>(시편 23:1)</small></p></div>
   <p class="note" id="status"></p>
   <p class="note"><a href="../index.html">은빛도담 홈</a></p>
 </div>
-<button class="fab" id="fab" hidden>＋ 일정 넣기</button>
 <div class="modal" id="modal" hidden><div class="sheet" id="sheet"></div></div>
 
 <script>
@@ -148,7 +173,7 @@ function flush(){
     if(e.message==="AUTH")return showLogin();
     warn("아직 저장이 안 됐어요. 인터넷이 되면 자동으로 다시 저장해요.");});
 }
-function showLogin(){setToken("");$("login").hidden=false;$("fab").hidden=true}
+function showLogin(){setToken("");$("login").hidden=false;if($("fab"))$("fab").hidden=true}
 function refresh(){
   if(!token())return showLogin();
   return flush().then(function(){return rpc("load",[token()])}).then(function(d){
@@ -205,9 +230,8 @@ function monthHTML(){
 function render(){
   document.body.style.setProperty("--z",[1,1.18,1.35][zoom]);
   $("zoom").textContent=zoom===2?"글씨 보통":zoom?"글씨 더 크게":"글씨 크게";
-  $("fab").hidden=!DATA.edit;
   $("title").textContent=cur.getFullYear()+"년 "+(cur.getMonth()+1)+"월";
-  $("view").innerHTML='<div class="two"><div>'+monthHTML()+'</div><div class="panel">'+listHTML(pick)+'</div></div>';
+  $("view").innerHTML='<div class="two"><div>'+monthHTML()+'</div><div class="side"><div class="panel">'+listHTML(pick)+'</div>'+(DATA.edit?'<button class="fab" id="fab">＋ 일정 넣기</button>':"")+'</div></div>';
 }
 function md(s){var d=toD(s);return(d.getMonth()+1)+"월 "+d.getDate()+"일"}
 function before(s){var d=toD(s);d.setDate(d.getDate()-1);return iso(d)}
