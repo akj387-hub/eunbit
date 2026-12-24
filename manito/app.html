@@ -87,6 +87,7 @@ textarea{min-height:90px;resize:vertical}
 .hide{display:none!important}
 .chk{padding:4px 0;font-size:14px}.chk.ok:before{content:'✅ '}.chk.no:before{content:'⚠️ '}
 @media (prefers-reduced-motion:reduce){#snow i,.lt,.env,.tree .o{animation:none}}
+.res{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px;table-layout:fixed}.res th,.res td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:center;word-break:keep-all}.res th{font-size:12px;color:var(--mute)}.res tr.hit td{background:#e8f7ef}
 </style>
 </head>
 <body>
@@ -403,8 +404,10 @@ function vReveal() {
     var h = '<div class="card" style="text-align:center"><h2>🎉 마니또 공개!</h2>내 수호천사는 <b style="color:var(--rose-d)">' + esc(R.mine.from) + '</b> 선생님<br>내가 챙긴 마니또는 <b style="color:var(--mint-d)">' + esc(R.mine.to) + '</b> 선생님</div>';
     h += '<div class="card"><h2>💌 마니또 카드 뒤집기</h2><div class="mute">눌러서 하나씩 뒤집어 보세요 (챙긴 사람 → 받은 사람)</div>' +
       R.pairs.map(function (p) { return '<div class="flip" onclick="this.classList.toggle(\'on\')"><div class="in"><div class="f">💌 ' + esc(p.from) + ' → ?</div><div class="b">' + esc(p.from) + ' → ' + esc(p.to) + '</div></div></div>'; }).join("") + '</div>';
-    var hit = R.results.filter(function (r) { return r.answered && r.correct; }), miss = R.results.filter(function (r) { return !(r.answered && r.correct); });
-    h += '<div class="card"><h2>🔍 맞추기 결과</h2><div class="two"><div class="hit"><b>🎯 맞춘 사람 (' + hit.length + ')</b><br>' + (hit.map(function (r) { return esc(r.name); }).join("<br>") || "없어요") + '</div><div class="miss"><b>🙈 아쉬운 사람 (' + miss.length + ')</b><br>' + (miss.map(function (r) { return esc(r.name) + (r.answered ? "" : " (안 골랐어요)"); }).join("<br>") || "없어요") + '<div class="mute" style="margin-top:6px">다음 기회에!</div></div></div></div>';
+    var hit = R.results.filter(function (r) { return r.correct; }), miss = R.results.filter(function (r) { return !r.correct; });
+    h += '<div class="card"><h2>🔍 맞추기 결과</h2><div class="mute">🎯 맞춘 사람 ' + hit.length + '명 · 🙈 아쉬운 사람 ' + miss.length + '명</div>' +
+      '<table class="res"><tr><th>이름</th><th>예상한 수호천사</th><th>진짜 수호천사</th></tr>' +
+      hit.concat(miss).map(function (r) { return '<tr class="' + (r.correct ? "hit" : "miss") + '"><td>' + (r.correct ? "🎯 " : "🙈 ") + esc(r.name) + '</td><td>' + (r.answered ? esc(r.pickName) : '<span class="mute">안 골랐어요</span>') + '</td><td><b>' + esc(r.answer) + '</b></td></tr>'; }).join("") + '</table></div>';
     h += '<div class="card"><h2>👑 마니또 MVP (사탕 순위)</h2>' + R.ranking.slice(0, 5).map(function (r, i) { return '<div class="rank"><span>' + ["🥇", "🥈", "🥉", "4", "5"][i] + " " + esc(r.name) + '</span><b>🍬 ' + r.candy + '</b></div>'; }).join("") + '</div>';
     var gs = R.gifts.filter(function (g) { return g.give || g.open; });
     if (gs.length) h += '<div class="card"><h2>🎁 선물 이야기</h2>' + gs.map(function (g) {
