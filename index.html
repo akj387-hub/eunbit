@@ -185,7 +185,6 @@ warm();
 window.addEventListener("pageshow", function () { warm(); });
 </script>
 <!-- WINTER-START --><!-- 겨울 꾸밈 (2026-12-26). 되돌리기: WINTER-START 줄부터 WINTER-END 줄까지 지우면 돼요. -->
-<script src="winter/songs.js"></script>
 <script>
 /* 내리는 눈. 아이폰·아이패드는 가볍게 조금만 내려요. */
 (function () {
@@ -205,14 +204,27 @@ window.addEventListener("pageshow", function () { warm(); });
   var last = 0;
   (function loop(t) { if (t - last > 30) { draw(Math.min((t - last) / 1000, .1)); last = t; } requestAnimationFrame(loop); })(0);
 })();
-/* 겨울 노래: 새로 지은 가락. 바꾸려면 아래 SONG 을 a~e 중 하나로 (a 함박눈 왈츠, b 눈사람 행진, c 눈 오는 밤, d 썰매 타는 날, e 따뜻한 코코아) */
+/* 겨울 노래: 파헬벨 캐논(저작권이 끝난 곡)을 새로 편곡해 연주한 파일. 들어오면 바로 나와요.
+   휴대폰이 자동 재생을 막으면 화면을 처음 누를 때 나와요. 직접 끄면 그 기기에서는 다시 켤 때까지 꺼져 있어요. */
 (function () {
-  var SONG = "a", btn = document.getElementById("wnMusic"), on = false;
-  if (!window.SONGS || !(window.AudioContext || window.webkitAudioContext)) { btn.hidden = true; return; }
-  function set(v) { on = v; if (v) SONGS.play(SONG); else SONGS.stop(); btn.setAttribute("aria-pressed", v); btn.textContent = v ? "♪ 음악 끄기" : "♪ 음악 켜기"; }
-  btn.onclick = function () { set(!on); };
-  document.addEventListener("visibilitychange", function () { if (document.hidden && on) set(false); });
-  window.addEventListener("pagehide", function () { if (on) set(false); });
+  var btn = document.getElementById("wnMusic"), KEY = "eunbit.music.off", a = new Audio("winter/canon.mp3"), want = true;
+  try { want = localStorage.getItem(KEY) !== "1"; } catch (e) {}
+  a.loop = true; a.preload = want ? "auto" : "none"; a.volume = .7;
+  function show() { var on = !a.paused; btn.setAttribute("aria-pressed", on); btn.textContent = on ? "♪ 음악 끄기" : "♪ 음악 켜기"; }
+  function start() { if (!want || document.hidden || !a.paused) return; var p = a.play(); if (p && p.catch) p.catch(function () {}); }
+  a.addEventListener("play", show); a.addEventListener("pause", show);
+  btn.onclick = function () {
+    want = a.paused;
+    try { want ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, "1"); } catch (e) {}
+    if (want) start(); else a.pause();
+  };
+  ["touchend", "click", "keydown"].forEach(function (t) {
+    document.addEventListener(t, function (e) { if (!btn.contains(e.target)) start(); }, true);
+  });
+  document.addEventListener("visibilitychange", function () { if (document.hidden) a.pause(); else start(); });
+  window.addEventListener("pagehide", function () { a.pause(); });
+  window.addEventListener("pageshow", start);
+  start();
 })();
 </script>
 
