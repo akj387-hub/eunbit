@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-title" content="원장님일정">
-<meta name="theme-color" content="#e57ba3">
+<meta name="theme-color" content="#b0603f">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <style>
 :root{--bg:#f6f3ff;--sky:#ece5ff;--paper:#fff;--ink:#37334a;--muted:#6f6990;--line:#e7e1fa;--soft:#f1edff;--accent:#8f7cf0;--accent-dk:#715dd6;--accent-soft:#ece6ff;
@@ -65,8 +65,31 @@ footer{text-align:center;font-family:"Gowun Dodum",sans-serif;color:var(--muted)
 @media(max-width:560px){body{font-size:calc(15px * var(--z))}.sheet{padding:10px}.month{gap:3px}.day{min-height:4.8em;padding:2px;border-radius:10px}.day .n{font-size:1.1em;padding:0 4px}.tag{font-size:.72em;padding:0 2px}.cal-head{gap:5px}.icon-btn{width:40px;height:40px}.cal-head h2{font-size:1.35em}}
 :root{--bg:#fff4f8;--sky:#ffe2ee;--line:#f6dbe6;--soft:#ffeef5;--accent:#e57ba3;--accent-dk:#c25680;--accent-soft:#ffe3ee}
 </style>
+<!-- WINTER-START --><!-- 겨울 꾸밈 (2026-12-26). 되돌리기: WINTER-START 줄부터 WINTER-END 줄까지 지우면 돼요. -->
+<style id="winter">
+:root{--bg:#e9d5da;--sky:#cdbbd8;--line:#f0ddd0;--soft:#fcf0e8;--accent:#b0603f;--accent-dk:#8a4529;--accent-soft:#fae6da}
+body{background:var(--bg)}
+.clouds{display:none}
+header{background:rgba(255,253,250,.92);border-radius:22px;padding:10px 14px;box-shadow:var(--shadow)}
+.note:not(:empty),footer{align-self:center;background:rgba(255,253,250,.92);color:#5d4a44;border-radius:99px;padding:3px 16px}
+.wn-scene{position:fixed;inset:0;z-index:-1;pointer-events:none;background:url("../winter/scene5.webp") center bottom/cover no-repeat}
+@media (min-width:700px) and (orientation:landscape){.wn-scene{background-image:url("../winter/wide5.webp")}}
+.wn-fall{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden}
+.wn-fall i{position:absolute;top:-14px;border-radius:50%;background:#fff;box-shadow:0 0 3px 1px rgba(110,145,205,.6);animation:wnFall linear infinite,wnSway ease-in-out infinite alternate}
+@keyframes wnFall{to{transform:translateY(104vh)}}
+@keyframes wnSway{from{margin-left:calc(var(--sw)*-1)}to{margin-left:var(--sw)}}
+@media (prefers-reduced-motion:reduce){.wn-fall{display:none}}
+@media(max-width:560px){header h1{font-size:1.6em;white-space:nowrap}header button{white-space:nowrap;padding:6px 10px}}
+@media print{.wn-scene,.wn-fall{display:none}}
+</style>
+
+<!-- WINTER-END -->
 </head>
 <body class="d5">
+<!-- WINTER-START --><!-- 겨울 꾸밈 (2026-12-26). 되돌리기: WINTER-START 줄부터 WINTER-END 줄까지 지우면 돼요. -->
+<div class="wn-scene" aria-hidden="true"></div><div class="wn-fall" aria-hidden="true"><i style="left:0.0%;width:4px;height:4px;--sw:15px;animation-duration:11s,3.7s;animation-delay:-0.0s"></i><i style="left:37.7%;width:11px;height:11px;--sw:26px;animation-duration:16s,5.3s;animation-delay:-2.3s"></i><i style="left:75.4%;width:9px;height:9px;--sw:37px;animation-duration:12s,4.0s;animation-delay:-4.6s"></i><i style="left:13.1%;width:7px;height:7px;--sw:18px;animation-duration:17s,5.7s;animation-delay:-6.9s"></i><i style="left:50.8%;width:5px;height:5px;--sw:29px;animation-duration:13s,4.3s;animation-delay:-9.2s"></i><i style="left:88.5%;width:12px;height:12px;--sw:40px;animation-duration:18s,6.0s;animation-delay:-11.5s"></i><i style="left:26.2%;width:10px;height:10px;--sw:21px;animation-duration:14s,4.7s;animation-delay:-13.8s"></i><i style="left:63.9%;width:8px;height:8px;--sw:32px;animation-duration:19s,6.3s;animation-delay:-16.1s"></i><i style="left:1.6%;width:6px;height:6px;--sw:43px;animation-duration:15s,5.0s;animation-delay:-3.4s"></i><i style="left:39.3%;width:4px;height:4px;--sw:24px;animation-duration:11s,3.7s;animation-delay:-9.7s"></i><i style="left:77.0%;width:11px;height:11px;--sw:35px;animation-duration:16s,5.3s;animation-delay:-7.0s"></i><i style="left:14.7%;width:9px;height:9px;--sw:16px;animation-duration:12s,4.0s;animation-delay:-1.3s"></i><i style="left:52.4%;width:7px;height:7px;--sw:27px;animation-duration:17s,5.7s;animation-delay:-10.6s"></i><i style="left:90.1%;width:5px;height:5px;--sw:38px;animation-duration:13s,4.3s;animation-delay:-3.9s"></i><i style="left:27.8%;width:12px;height:12px;--sw:19px;animation-duration:18s,6.0s;animation-delay:-14.2s"></i><i style="left:65.5%;width:10px;height:10px;--sw:30px;animation-duration:14s,4.7s;animation-delay:-6.5s"></i></div>
+<!-- WINTER-END -->
+
 <form class="modal" id="login" hidden><div class="sheet"><h2>원장님 일정표</h2><p>은빛도담 코드를 넣어 주세요.</p><input id="code" type="password" autocomplete="off" aria-label="코드"><p id="lerr" class="sun"></p><div class="acts"><button class="on">들어가기</button></div></div></form>
 <div id="warn" hidden></div>
 <div class="wrap">

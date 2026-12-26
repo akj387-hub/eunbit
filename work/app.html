@@ -193,8 +193,28 @@ table.form th.name{width:auto}
 #freshBar{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:15;border:0;padding:10px 14px;border-radius:99px;background:#fff;color:#1f5f50;font:inherit;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.2)}
 @media print{#homeBtn,#freshBar{display:none!important}}
 </style>
+<!-- WINTER-START --><!-- 겨울 꾸밈 (2026-12-26). 되돌리기: WINTER-START 줄부터 WINTER-END 줄까지 지우면 돼요. -->
+<style id="winter">
+:root{--bg:#eef3fc;--line:#d5e0f2;--soft:#e6eefb;--accent:#3f5f9f;--accent-dk:#2b4577}
+@media (prefers-color-scheme:dark){:root{--bg:#141c30;--paper:#1e2840;--ink:#e9eefb;--muted:#a9b6d3;--line:#33415f;--soft:#26324e;--accent:#9dbaf0;--accent-dk:#5c7ab5;--accent-ink:#101a30}}
+body{background:#223a75}
+#app{margin:14px auto 210px;width:calc(100% - 20px);padding:16px 14px 20px;border-radius:24px;background:rgba(241,246,255,.9);background:color-mix(in srgb,var(--bg) 88%,transparent);box-shadow:0 8px 28px rgba(8,18,50,.3)}
+.wn-scene{position:fixed;inset:0;z-index:-1;pointer-events:none;background:url("../winter/scene1.webp") center bottom/cover no-repeat}
+@media (min-width:700px) and (orientation:landscape){.wn-scene{background-image:url("../winter/wide1.webp")}}
+.wn-fall{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden}
+.wn-fall i{position:absolute;top:-14px;border-radius:50%;background:#fff;box-shadow:0 0 3px 1px rgba(110,145,205,.6);animation:wnFall linear infinite,wnSway ease-in-out infinite alternate}
+@keyframes wnFall{to{transform:translateY(104vh)}}
+@keyframes wnSway{from{margin-left:calc(var(--sw)*-1)}to{margin-left:var(--sw)}}
+@media (prefers-reduced-motion:reduce){.wn-fall{display:none}}
+@media print{.wn-scene,.wn-fall{display:none}body{background:#fff}}
+</style>
+
+<!-- WINTER-END -->
 </head>
 <body>
+<!-- WINTER-START --><!-- 겨울 꾸밈 (2026-12-26). 되돌리기: WINTER-START 줄부터 WINTER-END 줄까지 지우면 돼요. -->
+<div class="wn-scene" aria-hidden="true"></div><div class="wn-fall" aria-hidden="true"><i style="left:0.0%;width:4px;height:4px;--sw:15px;animation-duration:11s,3.7s;animation-delay:-0.0s"></i><i style="left:37.7%;width:11px;height:11px;--sw:26px;animation-duration:16s,5.3s;animation-delay:-2.3s"></i><i style="left:75.4%;width:9px;height:9px;--sw:37px;animation-duration:12s,4.0s;animation-delay:-4.6s"></i><i style="left:13.1%;width:7px;height:7px;--sw:18px;animation-duration:17s,5.7s;animation-delay:-6.9s"></i><i style="left:50.8%;width:5px;height:5px;--sw:29px;animation-duration:13s,4.3s;animation-delay:-9.2s"></i><i style="left:88.5%;width:12px;height:12px;--sw:40px;animation-duration:18s,6.0s;animation-delay:-11.5s"></i><i style="left:26.2%;width:10px;height:10px;--sw:21px;animation-duration:14s,4.7s;animation-delay:-13.8s"></i><i style="left:63.9%;width:8px;height:8px;--sw:32px;animation-duration:19s,6.3s;animation-delay:-16.1s"></i><i style="left:1.6%;width:6px;height:6px;--sw:43px;animation-duration:15s,5.0s;animation-delay:-3.4s"></i><i style="left:39.3%;width:4px;height:4px;--sw:24px;animation-duration:11s,3.7s;animation-delay:-9.7s"></i><i style="left:77.0%;width:11px;height:11px;--sw:35px;animation-duration:16s,5.3s;animation-delay:-7.0s"></i><i style="left:14.7%;width:9px;height:9px;--sw:16px;animation-duration:12s,4.0s;animation-delay:-1.3s"></i><i style="left:52.4%;width:7px;height:7px;--sw:27px;animation-duration:17s,5.7s;animation-delay:-10.6s"></i><i style="left:90.1%;width:5px;height:5px;--sw:38px;animation-duration:13s,4.3s;animation-delay:-3.9s"></i><i style="left:27.8%;width:12px;height:12px;--sw:19px;animation-duration:18s,6.0s;animation-delay:-14.2s"></i><i style="left:65.5%;width:10px;height:10px;--sw:30px;animation-duration:14s,4.7s;animation-delay:-6.5s"></i></div>
+<!-- WINTER-END -->
 <main class="wrap" id="app"><h1>업무분담</h1><p class="muted">불러오는 중이에요…</p></main>
 <div id="sheet"></div>
 <a id="homeBtn" href="../" aria-label="은빛도담 홈으로">🏠 홈</a>
