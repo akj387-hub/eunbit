@@ -580,6 +580,21 @@ function render(){
   renderNotice(); renderAlerts(); renderPromises(); renderMine(); renderBoard(); renderPanel(); renderLog(); renderRules(); renderSettings();
 }
 
+// 연장대체 순번 겹침(관리자용): 정해 둔 날짜 사이에 연차가 늦게 들어오면 자동 칸이 끼면서 같은 선생님이 가까이 두 번 나와요.
+// 자동으로 넣은 칸이 낀 경우만 알려요. 관리자가 고치거나 선생님끼리 바꾼 칸, 날짜만 옮긴 칸은 알리지 않아요.
+function extDups(){
+  if (!isMgr()) return [];
+  const ord = S.d.settings.extOrder || [], near = Math.floor(ord.length / 2), out = [];
+  const auto = r => r.by === "자동(연차달력)" && !/에서 옮김/.test(r.memo || "");
+  const rows = S.d.duty.filter(r => r.slot === "연장대체" && ord.indexOf(r.who) >= 0).sort((a,b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+  rows.forEach((a, i) => rows.slice(i + 1, i + 1 + near).forEach(b => {
+    if (a.who !== b.who || a.date === b.date || !(auto(a) || auto(b))) return;
+    if (b.date < S.d.today || b.date.slice(0,7) > S.d.through) return;
+    out.push({ a: a, b: b, fix: auto(a) && a.date >= S.d.today ? a : b });
+  }));
+  return out;
+}
+
 // 꼭 바꿔야 할 일당직: 본인 것(교사) + 해결 안 된 전체(관리자)
 function renderAlerts(){
   const el = $("#alerts");
@@ -587,7 +602,8 @@ function renderAlerts(){
   const open = S.d.duty.filter(r => r.date >= S.d.today && r.date.slice(0,7) <= S.d.through && issueOf(r)).sort((a,b) => a.date < b.date ? -1 : 1);
   const mine = open.filter(r => r.who === meName());
   const others = isMgr() ? open.filter(r => r.who !== meName()) : [];
-  if (!mine.length && !others.length) { el.hidden = true; return; }
+  const dups = extDups();
+  if (!mine.length && !others.length && !dups.length) { el.hidden = true; return; }
   const li = (r, own) => `<li><b>${shortLabel(r.date)} ${SLOT_INFO[r.slot].k}</b>${own ? "" : ` ${esc(r.who)} 선생님`} — ${esc(issueOf(r))}` +
     `<button class="btn sm" data-fix="${r.id}">${own ? "바꾸러 가기" : "보기"}</button></li>`;
   const warnIc = `<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor"/><rect x="11" y="6" width="2" height="8" rx="1" fill="#fff"/><circle cx="12" cy="17" r="1.3" fill="#fff"/></svg>`;
@@ -601,11 +617,14 @@ function renderAlerts(){
     fold = `<details class="fold" id="othersFold" ${S.othersOpen ? "open" : ""}><summary><span>${mine.length ? "다른 선생님" : "아직 안 바꾼 겹침"} <b>${others.length}건</b></span><span class="small muted">${counts}</span><span class="small muted fold-hint">관리자만 보여요</span></summary>` +
       months.map(m => `<p class="fold-month">${monthOnly(m)}</p><ul>${byMonth[m].map(r => li(r, false)).join("")}</ul>`).join("") + `</details>`;
   }
-  el.className = mine.length ? "alert" : "alert quiet";
-  el.innerHTML = (mine.length ? `<h3>${warnIc}꼭 바꿔 주세요</h3><p class="small">연장대체가 먼저예요. 선생님과 이야기한 뒤 직접 맞교환해 주세요.</p><ul>${mine.map(r => li(r, true)).join("")}</ul>` : "") + fold;
+  const dupHtml = dups.length ? `<h3>${warnIc}연장대체 순번이 겹쳐요 <span class="small">관리자만 보여요</span></h3><p class="small">연차가 나중에 들어와서 같은 선생님이 가까이 두 번 들어갔어요. 순번을 보고 한 칸을 고쳐 주세요.</p><ul>${dups.map(x =>
+    `<li><b>${esc(x.a.who)} 선생님</b> ${shortLabel(x.a.date)} · ${shortLabel(x.b.date)} — ${shortLabel(x.fix.date)}은 ${esc(x.fix.orig)} 선생님 연차로 자동으로 넣은 칸이에요<button class="btn sm" data-dup="${x.fix.id}">보기</button></li>`).join("")}</ul>` : "";
+  el.className = mine.length || dups.length ? "alert" : "alert quiet";
+  el.innerHTML = dupHtml + (mine.length ? `<h3>${warnIc}꼭 바꿔 주세요</h3><p class="small">연장대체가 먼저예요. 선생님과 이야기한 뒤 직접 맞교환해 주세요.</p><ul>${mine.map(r => li(r, true)).join("")}</ul>` : "") + fold;
   el.hidden = false;
   const fd = $("#othersFold");
   if (fd) fd.addEventListener("toggle", () => { S.othersOpen = fd.open; });
+  el.querySelectorAll("[data-dup]").forEach(b => b.addEventListener("click", () => goDate(S.d.duty.find(x => x.id === b.dataset.dup).date, null)));
   el.querySelectorAll("[data-fix]").forEach(b => b.addEventListener("click", () => {
     const r = S.d.duty.find(x => x.id === b.dataset.fix);
     goDate(r.date, r.who === meName() || isMgr() ? { type:"swap", id:r.id } : null);
