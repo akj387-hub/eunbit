@@ -138,6 +138,22 @@ textarea{width:100%;min-height:80px;resize:vertical}
   .cell .num{font-size:.82rem}
   .cell .num .cnt{font-size:.56rem}
 }
+/* 한눈에 탭: 월~금 배치표 (연차 선생님 · 대체자 · 신청처 · 전달사항) */
+.vtabs{display:flex;background:var(--soft);border-radius:99px;padding:4px}
+.vtabs button{flex:1;border:0;background:none;border-radius:99px;padding:7px 0;font:400 1rem var(--f-display);color:var(--muted)}
+.vtabs button[aria-selected="true"]{background:var(--accent-dk);color:#fff}
+.glance{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.gc{border:0;border-radius:12px;background:var(--paper);box-shadow:0 0 0 1.5px var(--line);padding:5px 3px 7px;display:flex;flex-direction:column;gap:4px;min-width:0;min-height:58px;text-align:center;color:inherit;font-family:var(--f-body)}
+.gc.blank{background:transparent;box-shadow:none}.gc.closed{background:var(--weekend)}.gc.sel{box-shadow:0 0 0 3px var(--accent)}
+.gc .d{font-family:var(--f-display);font-size:1rem;line-height:1.3}
+.gc.today .d{align-self:center;background:var(--accent);color:var(--accent-ink);border-radius:9px;padding:0 8px}
+.gc .hol{white-space:normal}
+.gi{display:block;border-radius:9px;padding:4px 2px;font-size:.8rem;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere;background:var(--soft)}
+.gi b{display:block;font-size:.86rem;color:var(--ink)}
+.gi .gs{display:block;font-weight:700}.gi .gm{display:block;font-size:.74rem}
+.gi.st-bad{color:var(--bad-dk)}
+@media (prefers-color-scheme: dark){.gi.st-bad{color:var(--bad)}}
+@media (max-width:560px){.glance{gap:3px}.gi{font-size:.75rem}.gi b{font-size:.8rem}.gi .gm{font-size:.69rem}}
 .st-none{background:var(--soft);color:var(--muted)}
 .st-req{background:var(--warn-soft);color:var(--warn)}
 .st-ok{background:var(--ok-soft);color:var(--ok)}
@@ -319,8 +335,11 @@ tr[data-date]:hover td{background:var(--soft)}
         <button class="ghost" id="todayBtn">이번 달</button>
         <button class="icon-btn" id="nextBtn" aria-label="다음 달">›</button>
       </div>
+      <div class="vtabs" role="tablist"><button id="vCal" type="button" role="tab">달력</button><button id="vGlance" type="button" role="tab">한눈에</button></div>
+      <div id="quickPrint" style="text-align:right;margin:6px 0" hidden><button class="ghost" id="quickPrintBtn" type="button">🖨 이 달 연차배치 인쇄</button></div>
       <div class="legend" id="legend"></div>
       <div class="cal" id="cal"></div>
+      <div id="glance" hidden></div>
     </div>
     <aside class="sheet day" id="dayPanel"></aside>
   </section>
@@ -366,9 +385,9 @@ try { rpc("__ping", []).catch(function () {}); } catch (e) {}
 const CLASS_COLORS = {"나무반":"--c-tree","새싹반":"--c-sprout","아름꽃반":"--c-flower","예쁜반":"--c-pretty","푸른반":"--c-blue","연장반":"--c-ext"};
 const TYPES = {"연차":1,"오전반차":0.5,"오후반차":0.5,"연수":0};
 const typeAmount = t => (t in TYPES) ? TYPES[t] : 1;
-const SOURCES = ["미정","육아종합지원센터","인력풀","원내 대체","대체 불필요"];
+const SOURCES = ["미정","육아종합지원센터","인력풀","직접","원내 대체","대체 불필요"];
 const COOK_SOURCES = ["미정","육아종합지원센터","아워홈","CJ","원내 대체","대체 불필요"];
-const CONTACT_SOURCES = ["인력풀","아워홈","CJ"];
+const CONTACT_SOURCES = ["인력풀","직접","아워홈","CJ"];
 const STATUSES = [["none","신청 전"],["req","신청함"],["ok","배정 완료"],["bad","배정 불가"]];
 const DOW = ["일","월","화","수","목","금","토"];
 const HOLIDAYS = {
@@ -574,6 +593,7 @@ function renderHeader(){
   $("#whoName").textContent = `${me().name} ${me().role || ""}`;
   $("#hiLine").textContent = `${me().name} 선생님, 쉼표 하나 찍어 볼까요?`;
   $("#mgrBadge").hidden = !isMgr();
+  $("#quickPrint").hidden = !isMgr();
   const bar = $("#balanceBar");
   const b = balanceOf(me().id);
   if (!b) { bar.hidden = true; return; }
@@ -630,7 +650,41 @@ function chipColor(staffId){
   const c = classesOf(staffId).filter(x => x !== "연장반");
   return c.length === 1 ? classColor(c[0]) : (c.length ? "var(--muted)" : "var(--c-none)");
 }
+/* 한눈에: 한 달을 월~금 배치표로. 폰에서도 대체자·신청처·전달사항이 다 보여요 */
+const SRC_SHORT = { "육아종합지원센터":"육아종", "원내 대체":"원내", "미정":"" };
+function glanceItem(l){
+  const s = S.d.subs[l.id] || {}, st = s.status || "none";
+  const src = SRC_SHORT[s.source] != null ? SRC_SHORT[s.source] : (s.source || "");
+  let h = `<b>${esc(nameOf(l.staffId))}${isCook(l.staffId) ? " 조리사" : ""}${l.type && l.type !== "연차" ? `<br>(${esc(l.type)})` : ""}</b>`;
+  if (st === "bad") h += `<span class="gs">못 구함</span>`;
+  else {
+    const who = s.subName || (st === "ok" && s.source !== "대체 불필요" ? "대체" : st === "req" ? "신청함" : "");
+    if (who) h += `<span class="gs">${esc(who)}</span>`;
+    if (src) h += `<span class="gm">(${esc(src)})</span>`;
+    if (!who && !src) h += `<span class="gm">-</span>`;
+  }
+  if (s.memo) h += `<span class="gm">${esc(s.memo.replace(/오전 (?=[0-9]{1,2}시)/g, ""))}</span>`;
+  return `<span class="gi st-${st}">${h}</span>`;
+}
+function renderGlance(){
+  const on = S.view === "glance";
+  $("#vCal").setAttribute("aria-selected", String(!on)); $("#vGlance").setAttribute("aria-selected", String(on));
+  $("#cal").hidden = on; $("#legend").hidden = on; $("#glance").hidden = !on;
+  if (!on) return;
+  const days = new Date(S.y, S.m+1, 0).getDate(), cells = [], weekend = [];
+  for (let d = 1; d <= days; d++) {
+    const date = ymd(S.y,S.m,d), wd = new Date(S.y,S.m,d).getDay();
+    const list = leavesOn(date).slice().sort((a,b)=>(a.createdAt||"").localeCompare(b.createdAt||""));
+    if (wd === 0 || wd === 6) { if (list.length) weekend.push(`${shortLabel(date)} ${list.map(l => esc(nameOf(l.staffId))).join(", ")}`); continue; }
+    if (!cells.length) for (let i = 1; i < wd; i++) cells.push(`<div class="gc blank" aria-hidden="true"></div>`);
+    const off = closedReason(date);
+    cells.push(`<button type="button" class="gc ${off?"closed":""} ${date===S.sel?"sel":""} ${date===today()?"today":""}" data-date="${date}"><span class="d">${d}</span>${off?`<span class="hol">${esc(off)}</span>`:""}${list.map(glanceItem).join("")}</button>`);
+  }
+  $("#glance").innerHTML = `<div class="glance">${["월","화","수","목","금"].map(x=>`<div class="dow">${x}</div>`).join("")}${cells.join("")}</div>${weekend.length?`<p class="small muted">주말: ${weekend.join(" · ")}</p>`:""}`;
+}
+function setView(v){ S.view = v; try { localStorage.setItem("leave.view", v); } catch(_) {} renderCal(); }
 function renderCal(){
+  renderGlance();
   $("#monthLabel").textContent = `${S.y}년 ${S.m+1}월`;
   const first = new Date(S.y, S.m, 1).getDay();
   const days = new Date(S.y, S.m+1, 0).getDate();
@@ -984,14 +1038,18 @@ function renderAll(){ renderHeader(); renderWindow(); renderLegend(); renderCal(
 /* ---------- events ---------- */
 $("#prevBtn").onclick = () => { S.m--; if (S.m<0){S.m=11;S.y--;} renderCal(); renderTable(); renderLog(); };
 $("#nextBtn").onclick = () => { S.m++; if (S.m>11){S.m=0;S.y++;} renderCal(); renderTable(); renderLog(); };
+$("#quickPrintBtn").onclick = () => { if (!isMgr()) return; buildPrint(`${S.y}-${pad(S.m+1)}`, false); window.print(); };
 $("#todayBtn").onclick = () => { const t = parse(today()); S.y = t.getFullYear(); S.m = t.getMonth(); renderCal(); renderTable(); renderLog(); };
 $("#windowBar").addEventListener("click", e => { if (!e.target.closest("#goTarget")) return; const p = S.d.settings.applyTarget.split("-").map(Number); S.y = p[0]; S.m = p[1]-1; renderCal(); renderTable(); if (typeof renderLog === "function") renderLog(); });
-$("#cal").addEventListener("click", e => {
-  const c = e.target.closest(".cell[data-date]"); if (!c) return;
+try { S.view = localStorage.getItem("leave.view") || "cal"; } catch(_) { S.view = "cal"; }
+$("#vCal").onclick = () => setView("cal");
+$("#vGlance").onclick = () => setView("glance");
+["#cal","#glance"].forEach(q => $(q).addEventListener("click", e => {
+  const c = e.target.closest(".cell[data-date],.gc[data-date]"); if (!c) return;
   S.sel = c.dataset.date; S.confirmDel = null; S.editId = null; S.msg = null;
   renderCal(); renderDay();
   if (window.innerWidth <= 900) $("#dayPanel").scrollIntoView({behavior:"smooth", block:"start"});
-});
+}));
 $("#monthTable").addEventListener("click", e => {
   const r = e.target.closest("tr[data-date]"); if (!r) return;
   S.sel = r.dataset.date; S.confirmDel = null; S.editId = null; S.msg = null; renderCal(); renderDay();
