@@ -61,6 +61,9 @@ label{display:grid;gap:3px;align-content:start;font-size:.86rem;color:var(--mute
 .bar{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:flex-end;align-items:center;z-index:5}.bar b{margin-right:auto}
 .home{color:var(--accent-dk);text-decoration:none;font-family:var(--f-t);padding:9px 14px;border-radius:12px;box-shadow:inset 0 0 0 1.5px var(--line);background:#fff}
 .toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#5c3444;color:#fff;border-radius:12px;padding:11px 18px;z-index:90;max-width:92%}
+.dlg{position:fixed;inset:0;background:rgba(92,52,68,.5);z-index:80;display:grid;place-items:center;padding:18px}
+.dlg .card{width:100%;max-width:430px;text-align:center}.pickfile{position:relative}.pickfile input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.pickfile{display:grid;place-items:center;font-family:var(--f-t);color:var(--accent-dk);font-size:1rem}
 /* ---- 인쇄 화면: 원본 한글 양식의 치수(mm)를 그대로 옮긴 것. 디자인을 바꿔도 여기는 고치지 않아요. ---- */
 #view{position:fixed;inset:0;background:#7d8696;overflow:auto;z-index:50}
 #vbar{position:sticky;top:0;left:0;background:#5c3444;color:#fff;padding:10px 14px;display:flex;gap:10px;justify-content:flex-end;align-items:center;z-index:2}
@@ -75,7 +78,7 @@ label{display:grid;gap:3px;align-content:start;font-size:.86rem;color:var(--mute
 .pg .ph{flex-direction:row;flex-wrap:wrap;gap:1mm;align-items:center;justify-content:center;padding:1mm}
 .pg .ph img{min-width:0;flex:1 1 0;height:100%;object-fit:contain}
 @page{size:A4 portrait;margin:0}
-@media print{html,body{background:#fff}#app,#toast,#vbar{display:none!important}#view{position:static;overflow:visible;background:#fff}
+@media print{html,body{background:#fff}#app,#toast,#vbar,.dlg{display:none!important}#view{position:static;overflow:visible;background:#fff}
   .pg{margin:0;break-after:page;height:296.9mm}.pg:last-child{break-after:auto}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style>
 </head>
@@ -88,7 +91,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbxSF8i9EIsGpvKJcoI26reqc4
 var KEYS = [["name", "물품명"], ["unit", "단위/색상"], ["qty", "수량"], ["price", "단위 단가"], ["amount", "금액"], ["use", "용도 및 사용처"], ["check", "검수확인"], ["note", "비고 (구매처)"]];
 var MUST = ["name", "qty", "price", "amount"];
 var CELLS = [["name", "물품명"], ["unit", "단위/색상"], ["qty", "수량"], ["price", "한 개 가격"], ["amount", "금액"], ["use", "용도"]];
-var S = { token: tokAll()[AK] || "", list: null, d: null, dirty: false, busy: 0, pics: {}, open: new WeakSet() };
+var S = { token: tokAll()[AK] || "", list: null, d: null, dirty: false, busy: 0, open: new WeakSet() };
 var $app = $("app");
 function $(id) { return document.getElementById(id); }
 function tokAll() { try { return JSON.parse(localStorage.getItem(EK) || "{}") || {}; } catch (e) { return {}; } }
@@ -113,7 +116,6 @@ function num(v) { var n = String(v == null ? "" : v).replace(/[,\s원]/g, ""); r
 function won(v) { var n = num(v); return n == null ? String(v || "") : n.toLocaleString("ko-KR"); }
 function sum(list) { return list.reduce(function (a, v) { return a + (num(v) || 0); }, 0); }
 function today() { var d = new Date(), p = function (n) { return ("0" + n).slice(-2); }; return p(d.getFullYear() % 100) + "." + p(d.getMonth() + 1) + "." + p(d.getDate()); }
-function uuid() { return crypto.randomUUID ? crypto.randomUUID() : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, function (c) { return (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16); }); }
 
 /* ---------- 로그인·목록 ---------- */
 function loginForm(id) { return '<form class="card" id="' + id + '"><h1>구매요구서</h1><p class="muted">은빛도담 앱에서 쓰는 내 코드를 넣어 주세요</p><input class="code" type="password" autocomplete="off" aria-label="코드"><p class="err"></p><button class="btn">들어가기</button></form>'; }
@@ -131,7 +133,7 @@ function askCode() {
   var o = document.createElement("div"); o.id = "ask"; o.className = "login"; o.style.cssText = "position:fixed;inset:0;background:rgba(92,52,68,.5);z-index:60"; o.innerHTML = loginForm("lf2");
   document.body.appendChild(o);
   // 다른 선생님 코드로 들어오면 앞 사람이 쓰던 내용을 보여 주지 않아요
-  bindLogin($("lf2"), function () { rpc("list", [S.token]).then(function (r) { o.remove(); if (r.name === S.list.name) { S.list = r; toast("이제 다시 저장을 눌러 주세요"); } else { S.dirty = false; S.pics = {}; home(); } }); });
+  bindLogin($("lf2"), function () { rpc("list", [S.token]).then(function (r) { o.remove(); if (r.name === S.list.name) { S.list = r; toast("다시 한 번 눌러 주세요"); } else { S.dirty = false; home(); } }); });
 }
 function home() {
   S.d = null; S.dirty = false;
@@ -141,27 +143,91 @@ function home() {
     $app.innerHTML = '<div class="login"><div class="card"><p>' + esc(msg(e)) + '</p><button class="btn" id="again">다시 하기</button></div></div>'; $("again").onclick = home;
   });
 }
+// 새로 쓰는 것은 구글에 저장하지 않아요. 예전에 저장해 둔 것이 있을 때만 옮기라고 보여 줘요.
 function sideHtml() {
-  return '<button class="btn" id="new">새로 쓰기</button>' + (S.list.docs.length ? S.list.docs.map(function (d) {
-    return '<button class="doc" data-id="' + d.id + '"' + (S.d && S.d.id === d.id ? ' aria-current="true"' : "") + '><span><b>' + esc(d.title || "제목 없음") + '</b><i class="muted">' + esc(d.date) + " · " + sum(d.items).toLocaleString("ko-KR") + "원</i></span></button>";
-  }).join("") : '<p class="muted card">아직 쓴 구매요구서가 없어요.</p>');
+  return '<button class="btn" id="new">새로 쓰기</button><label class="btn line pickfile">PC에 저장한 것 열기<input type="file" id="open" accept=".html,text/html" aria-label="PC에 저장한 구매요구서 열기"></label>' +
+    '<p class="muted card">쓴 내용은 앱에 남지 않아요. 다 쓰면 PC에 저장할지 물어보고 지워요.</p>' +
+    (S.list.docs.length ? '<p class="note">예전에 구글에 저장한 것이에요. 열어서 PC에 저장하거나 지워 주세요.</p>' + S.list.docs.map(function (d) {
+      return '<button class="doc" data-id="' + d.id + '"' + (S.d && S.d.old === d.id ? ' aria-current="true"' : "") + '><span><b>' + esc(d.title || "제목 없음") + '</b><i class="muted">' + esc(d.date) + " · " + sum(d.items).toLocaleString("ko-KR") + "원</i></span></button>";
+    }).join("") : "");
 }
 function shell(main) {
-  $app.innerHTML = '<div class="wrap ' + (S.d ? "has-doc" : "no-doc") + '"><div class="row sp"><div><h1>내 구매요구서</h1><p class="muted">' + esc(S.list.name) + ' 선생님 것만 보여요</p></div><a class="home" href="../">홈</a></div>' +
-    '<div class="desk"><nav class="side" id="side" aria-label="내 구매요구서 목록"></nav><main class="main">' + main + "</main></div></div>";
-  drawSide();
-}
-function leaveOk() {
-  if (S.busy) { toast("사진을 올리고 있어요. 잠시 뒤 눌러 주세요."); return false; }
-  return !S.dirty || confirm("저장하지 않은 내용이 있어요. 그래도 나갈까요?");
+  $app.innerHTML = '<div class="wrap ' + (S.d ? "has-doc" : "no-doc") + '"><div class="row sp"><div><h1>구매요구서</h1><p class="muted">' + esc(S.list.name) + ' 선생님</p></div><a class="home" id="goHome" href="../">홈</a></div>' +
+    '<div class="desk"><nav class="side" id="side" aria-label="새로 쓰기와 열기"></nav><main class="main">' + main + "</main></div></div>";
+  $("goHome").onclick = function (e) { e.preventDefault(); finish(function () { location.href = "../"; }); };
+  $("side").innerHTML = sideHtml();
+  $("new").onclick = function () { finish(function () { openDoc({ title: "", date: today(), checkDate: "", checker: "", items: [], photos: [] }); }); };
+  $("open").onchange = function () { var f = this.files[0]; this.value = ""; if (f) finish(function () { readFile(f).then(openDoc).catch(function (e) { toast(e.message); }); }); };
+  document.querySelectorAll(".doc").forEach(function (b) { b.onclick = function () { finish(function () { openOld(b.dataset.id); }); }; });
 }
 function openDoc(d) { S.d = d; S.dirty = false; renderEdit(); scrollTo(0, 0); }
-function drawSide() {
-  $("side").innerHTML = sideHtml();
-  $("new").onclick = function () { if (leaveOk()) openDoc({ id: uuid(), at: "", title: "", date: today(), checkDate: "", checker: "", items: [], photos: [] }); };
-  document.querySelectorAll(".doc").forEach(function (b) { b.onclick = function () { if (!leaveOk()) return; b.disabled = true; call("get", b.dataset.id).then(openDoc).catch(function (e) { b.disabled = false; toast(msg(e)); }); }; });
+function openOld(id) {
+  toast("불러오는 중이에요…");
+  call("get", id).then(function (d) {
+    return Promise.all(d.photos.map(function (p) { return call("photoGet", p).then(function (r) { return "data:image/jpeg;base64," + r.b64; }); }))
+      .then(function (ph) { openDoc({ old: id, title: d.title, date: d.date, checkDate: d.checkDate, checker: d.checker, items: d.items.map(blank), photos: ph }); });
+  }).catch(function (e) { toast(msg(e)); });
 }
-function renderList() { shell('<section class="card empty"><h2>왼쪽에서 고르거나 새로 써 주세요</h2><p class="muted">칸에 적으면 양식 그대로 인쇄돼요.</p></section>'); }
+function renderList() { shell('<section class="card empty"><h2>새로 쓰기를 눌러 주세요</h2><p class="muted">칸에 적으면 양식 그대로 인쇄돼요.</p></section>'); }
+
+/* ---------- PC에 저장하고 지우기 ---------- */
+function ask(title, text, buttons) {
+  var o = document.createElement("div"); o.className = "dlg";
+  o.innerHTML = '<div class="card" role="dialog" aria-modal="true" aria-label="' + esc(title) + '"><h2>' + esc(title) + "</h2><p>" + esc(text) + "</p>" + buttons.map(function (b, i) { return '<button class="btn ' + (i ? "line " : "") + (b[2] || "") + '">' + esc(b[0]) + "</button>"; }).join("") + "</div>";
+  document.body.appendChild(o);
+  o.querySelectorAll("button").forEach(function (b, i) { b.onclick = function () { o.remove(); if (buttons[i][1]) buttons[i][1](); }; });
+  o.querySelector("button").focus();
+}
+function hasText() { var d = S.d; return !!d && (filled(d).length > 0 || d.photos.length > 0 || !!d.title.trim()); }
+// 지우기 전에 PC에 저장할지 꼭 물어봐요. PC에서 연 뒤 고치지 않은 것은 PC에 이미 있으니 묻지 않아요.
+function finish(next) {
+  if (S.busy) { toast("사진을 넣고 있어요. 잠시 뒤 눌러 주세요."); return; }
+  if (document.querySelector(".dlg")) return;
+  if (!hasText() || (!S.dirty && !S.d.old)) { clearDoc(next); return; }
+  ask("PC에 저장할까요?", "저장하지 않으면 쓴 내용과 사진이 사라지고 되살릴 수 없어요.", [
+    ["PC에 저장하기", function () { toPc(next); }],
+    ["저장하지 않고 지우기", function () { clearDoc(next); }, "bad"],
+    ["계속 쓰기", null]
+  ]);
+}
+// 파일이 정말 생겼는지는 앱이 알 수 없어서, 선생님이 확인한 뒤에만 지워요
+function toPc(next) {
+  return download().then(function () {
+    ask("파일이 생겼나요?", "내려받은 파일(다운로드 폴더)에 ‘" + fileName() + "’ 파일이 있는지 확인해 주세요.", [
+      ["네, 앱에서 지우기", function () { clearDoc(next); }],
+      ["다시 저장하기", function () { toPc(next); }],
+      ["지우지 않고 계속 쓰기", null]
+    ]);
+  }).catch(function (e) { toast("저장하지 못했어요. " + msg(e)); });
+}
+function clearDoc(next) {
+  var old = S.d && S.d.old;
+  function done() { S.d = null; S.dirty = false; $("view").hidden = true; $("view").innerHTML = ""; next(); }
+  if (!old) { done(); return; }
+  call("remove", old).then(function () { S.list.docs = S.list.docs.filter(function (x) { return x.id !== old; }); done(); }).catch(function (e) { toast(msg(e)); });
+}
+function toStart() { renderList(); toast("지웠어요."); }
+function fileName() { var c = function (s) { return String(s).replace(/[\\/:*?"<>|\s]+/g, " ").trim().slice(0, 40); }; return ["구매요구서", c(S.d.date), c(S.d.title)].filter(Boolean).join("_") + ".html"; }
+// 두 번 누르면 양식이 열리는 파일. 안에 적은 내용도 들어 있어 앱에서 다시 열 수 있어요.
+async function download() {
+  var d = S.d, box = document.createElement("div"); box.style.cssText = "position:absolute;left:-9999px;top:0"; document.body.appendChild(box);
+  try { await drawPages(box, d); var pages = box.innerHTML; } finally { box.remove(); }
+  var css = document.querySelector("style").textContent; css = css.slice(css.indexOf("/* ---- 인쇄 화면"));
+  var data = JSON.stringify({ app: "eunbit-purchase", v: 1, title: d.title, date: d.date, checkDate: d.checkDate, checker: d.checker, items: filled(d), photos: d.photos }).replace(/</g, "\\u003c");
+  var html = '<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' + esc(fileName().replace(/\.html$/, "")) + "</title><style>*{box-sizing:border-box}body{margin:0;background:#7d8696}#vbar button{font:inherit;padding:8px 20px}\n" + css + '</style></head><body><div id="vbar"><span>고치려면 은빛도담 구매요구서에서 ‘PC에 저장한 것 열기’를 눌러 이 파일을 골라 주세요.</span><button onclick="print()">인쇄</button></div>' + pages + '<script type="application/json" id="purchase-data">' + data + "<\/script></body></html>";
+  var a = document.createElement("a"), u = URL.createObjectURL(new Blob([html], { type: "text/html" })); a.href = u; a.download = fileName(); document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000);
+}
+// 파일에서는 정해진 칸의 글과 사진만 꺼내요 (다른 것은 버려요)
+function readFile(f) {
+  return f.text().then(function (t) {
+    var o; try { o = JSON.parse(new DOMParser().parseFromString(t, "text/html").getElementById("purchase-data").textContent); } catch (e) {}
+    if (!o || o.app !== "eunbit-purchase") throw new Error("구매요구서 앱에서 저장한 파일이 아니에요.");
+    var s = function (v, n) { return typeof v === "string" ? v.slice(0, n) : ""; };
+    return { title: s(o.title, 100), date: s(o.date, 30), checkDate: s(o.checkDate, 60), checker: s(o.checker, 30),
+      items: (Array.isArray(o.items) ? o.items : []).slice(0, MAX_ITEMS).map(function (i) { var r = {}; KEYS.forEach(function (k) { r[k[0]] = s(i && i[k[0]], 200); }); return r; }),
+      photos: (Array.isArray(o.photos) ? o.photos : []).filter(function (p) { return typeof p === "string" && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(p); }).slice(0, MAX_PHOTOS) };
+  });
+}
 
 /* ---------- 쓰기 ---------- */
 function field(k, label, v) { return '<label>' + label + '<input type="text" data-d="' + k + '" value="' + esc(v) + '"></label>'; }
@@ -185,7 +251,7 @@ function padRows() {
 function renderEdit() {
   var d = S.d;
   padRows();
-  shell('<div class="row sp" id="back"><button class="btn line sm">← 목록</button></div>' +
+  shell('<div class="row sp" id="back"><button class="btn line sm">← 처음으로</button></div>' +
     '<section class="card"><div class="two">' + field("title", "제목 (예: 요리활동, 놀이자료, 00반 물품)", d.title) + field("date", "신청 날짜", d.date) + "</div></section>" +
     '<section class="card"><h2>물품</h2><p class="muted">칸에 하나씩 적으면 금액은 저절로 계산돼요. 줄은 적는 대로 늘어나요.</p>' +
     '<div class="heads" aria-hidden="true">' + CELLS.map(function (c) { return "<span>" + c[1] + "</span>"; }).join("") + '<span>더</span></div><div id="items"></div>' +
@@ -193,20 +259,19 @@ function renderEdit() {
     '<section class="card"><h2>캡처 사진 붙이기</h2>' +
     (d.photos.length < MAX_PHOTOS ? '<div class="pick"><b>캡처 올리기</b><span class="muted">누르거나, 끌어다 놓거나, 붙여넣기(Ctrl+V) · 4장까지</span><input type="file" id="file" accept="image/*" multiple aria-label="캡처 사진 올리기"></div>' : "") +
     '<p class="muted">인쇄할 때 맨 아래 사진 칸에 붙어요. 글자를 읽어 주지는 않아요. 이름·주소·전화번호·카드 정보가 보이면 잘라 내고 올려 주세요.</p>' +
-    '<p class="note" id="reading"' + (S.busy ? "" : " hidden") + '>사진을 올리는 중이에요…</p>' +
-    '<div class="shots">' + d.photos.map(function (p, i) { return '<div class="shot"><img data-p="' + p + '" alt="캡처 ' + (i + 1) + '"><button class="btn line sm bad" data-pdel="' + i + '">빼기</button></div>'; }).join("") + "</div></section>" +
+    '<p class="note" id="reading"' + (S.busy ? "" : " hidden") + '>사진을 넣는 중이에요…</p>' +
+    '<div class="shots">' + d.photos.map(function (p, i) { return '<div class="shot"><img src="' + p + '" alt="캡처 ' + (i + 1) + '"><button class="btn line sm bad" data-pdel="' + i + '">빼기</button></div>'; }).join("") + "</div></section>" +
     '<section class="card"><h2>물건을 받은 뒤</h2><p class="muted">비워 두면 인쇄한 종이에 손으로 쓸 수 있어요.</p><div class="two">' + field("checkDate", "검수일 (마지막 도착 날짜)", d.checkDate) + field("checker", "검수자", d.checker) + "</div></section>" +
-    (d.at ? '<button class="btn line bad" id="del">이 구매요구서 지우기</button>' : ""));
-  $app.insertAdjacentHTML("beforeend", '<div class="bar"><b id="total"></b><button class="btn line" id="save">저장</button><button class="btn" id="prt">인쇄</button></div>');
-  $("back").onclick = function () { if (leaveOk()) home(); };
+    '<button class="btn line bad" id="del">다 썼어요 (지우기)</button>');
+  $app.insertAdjacentHTML("beforeend", '<div class="bar"><b id="total"></b><button class="btn line" id="save">PC에 저장</button><button class="btn" id="prt">인쇄</button></div>');
+  $("back").onclick = function () { finish(renderList); };
   if ($("file")) $("file").onchange = function () { addFiles(this.files); };
-  document.querySelectorAll("[data-p]").forEach(function (im) { pic(im.dataset.p).then(function (u) { im.src = u; }).catch(function (e) { toast(msg(e)); }); });
   document.querySelectorAll("[data-pdel]").forEach(function (b) { b.onclick = function () { d.photos.splice(+b.dataset.pdel, 1); touch(); renderEdit(); }; });
   document.querySelectorAll("[data-d]").forEach(function (x) { x.oninput = function () { d[x.dataset.d] = x.value; touch(); }; });
   $("useBtn").onclick = function () { var v = $("useAll").value.trim(); if (!v) return; var f = filled(d); if (!f.length) { toast("물품을 먼저 적어 주세요."); return; } f.forEach(function (i) { if (!i.use) i.use = v; }); $("useAll").value = ""; touch(); drawItems(); };
-  $("save").onclick = function () { save().catch(function () {}); };
+  $("save").onclick = function () { if (S.busy) toast("사진을 넣고 있어요. 잠시 뒤 눌러 주세요."); else if (!hasText()) toast("물품을 먼저 적어 주세요."); else toPc(toStart); };
   $("prt").onclick = function () { openPrint(d); };
-  if ($("del")) $("del").onclick = function () { if (confirm("이 구매요구서를 지울까요?")) call("remove", d.id).then(home).catch(function (e) { toast(msg(e)); }); };
+  $("del").onclick = function () { finish(toStart); };
   drawItems();
 }
 function blank(o) { var r = {}; KEYS.forEach(function (k) { r[k[0]] = (o && o[k[0]]) || ""; }); return r; }
@@ -241,17 +306,6 @@ function bindRow(i) {
   });
   mark(i);
 }
-function save() {
-  if (S.busy) { toast("사진을 올리고 있어요. 끝난 뒤 저장해 주세요."); return Promise.reject(new Error("busy")); }
-  var d = S.d, b = $("save");
-  b.disabled = true; b.textContent = "저장 중…"; S.dirty = false;
-  var items = filled(d); return call("save", d.id, Object.assign({}, d, { items: items }), d.at).then(function (r) { d.at = r.at; toast("저장했어요");
-    S.list.docs = [{ id: d.id, at: d.at, title: d.title, date: d.date, items: items.map(function (i) { return i.amount; }) }].concat(S.list.docs.filter(function (x) { return x.id !== d.id; }));
-    if (S.d === d && $("side")) drawSide(); })
-    .catch(function (e) { S.dirty = true; toast(msg(e)); throw e; })
-    .finally(function () { b.disabled = false; b.textContent = "저장"; });
-}
-
 /* ---------- 캡처 ---------- */
 function shrink(file) {
   return new Promise(function (ok, no) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = function () { no(new Error("사진을 열 수 없어요.")); }; im.src = URL.createObjectURL(file); }).then(function (im) {
@@ -260,7 +314,6 @@ function shrink(file) {
     return c.toDataURL("image/jpeg", .88);
   });
 }
-function pic(id) { return S.pics[id] ? Promise.resolve(S.pics[id]) : call("photoGet", id).then(function (r) { return S.pics[id] = "data:image/jpeg;base64," + r.b64; }); }
 async function addFiles(files) {
   var d = S.d, list = [].filter.call(files, function (f) { return /^image\//.test(f.type); });
   if (S.busy || !list.length) return;
@@ -268,8 +321,7 @@ async function addFiles(files) {
   S.busy = 1; $("reading").hidden = false; var fail = "";
   for (var f of list) {
     try {
-      var url = await shrink(f), r = await call("photoAdd", url.split(",")[1]);
-      S.pics[r.id] = url; d.photos.push(r.id); touch();
+      d.photos.push(await shrink(f)); touch();
     } catch (e) { fail = msg(e); }
   }
   S.busy = 0; if (S.d !== d) return;
@@ -321,22 +373,27 @@ function fit(root) {
   });
   return over;
 }
-async function openPrint(d) {
-  var items = filled(d);
-  if (!items.length) { toast("물품을 먼저 적어 주세요."); return; }
-  var v = $("view"), urls;
-  if (S.busy) { toast("사진을 올리고 있어요. 잠시 뒤 눌러 주세요."); return; }
-  try { urls = await Promise.all(d.photos.map(pic)); } catch (e) { toast("사진을 불러오지 못했어요. " + msg(e)); return; }
-  var pages = [], i = 0;
-  do { pages.push(pageHtml(d, items.slice(i, i + ROWS), i ? [] : urls)); i += ROWS; } while (i < items.length);
-  v.innerHTML = '<div id="vbar"><span></span><button class="btn line sm" id="vclose">닫기</button><button class="btn sm" id="vprint">인쇄</button></div>' + pages.join("");
-  v.hidden = false; v.scrollTop = 0;
-  await Promise.all([].map.call(v.querySelectorAll("img"), function (im) { return im.decode().catch(function () {}); }));
-  var over = fit(v), empty = items.some(function (it) { return MUST.some(function (k) { return !it[k]; }); });
-  v.querySelector("#vbar span").textContent = over ? "글이 너무 길어 잘린 칸이 있어요. 줄여 주세요." : S.dirty ? "아직 저장하지 않은 내용이에요." : empty ? "빈칸이 있어요. 확인해 주세요." : "";
-  $("vclose").onclick = function () { v.hidden = true; v.innerHTML = ""; };
-  $("vprint").onclick = function () { window.print(); };
+// box 안에 양식을 그려요. 칸을 넘치는 글이 있으면 true
+async function drawPages(box, d) {
+  var items = filled(d), pages = [], i = 0;
+  do { pages.push(pageHtml(d, items.slice(i, i + ROWS), i ? [] : d.photos)); i += ROWS; } while (i < items.length);
+  box.insertAdjacentHTML("beforeend", pages.join(""));
+  await Promise.all([].map.call(box.querySelectorAll("img"), function (im) { return im.decode().catch(function () {}); }));
+  return fit(box);
 }
+async function openPrint(d) {
+  var v = $("view"), items = filled(d);
+  if (!items.length) { toast("물품을 먼저 적어 주세요."); return; }
+  if (S.busy) { toast("사진을 넣고 있어요. 잠시 뒤 눌러 주세요."); return; }
+  v.innerHTML = '<div id="vbar"><span></span><button class="btn line sm" id="vclose">닫기</button><button class="btn sm" id="vprint">인쇄</button></div>';
+  v.hidden = false; v.scrollTop = 0;
+  var over = await drawPages(v, d), empty = items.some(function (it) { return MUST.some(function (k) { return !it[k]; }); });
+  v.querySelector("#vbar span").textContent = over ? "글이 너무 길어 잘린 칸이 있어요. 줄여 주세요." : empty ? "빈칸이 있어요. 확인해 주세요." : "";
+  $("vclose").onclick = function () { v.hidden = true; v.innerHTML = ""; };
+  $("vprint").onclick = function () { S.printing = 1; window.print(); };
+}
+// 인쇄 창을 닫으면 PC에 저장할지 물어봐요
+window.addEventListener("afterprint", function () { if (S.printing && S.d) { S.printing = 0; if (S.dirty || S.d.old) setTimeout(function () { finish(toStart); }, 300); } });
 if (S.token) home(); else renderLogin();
 </script>
 </body>
