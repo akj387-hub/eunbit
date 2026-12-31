@@ -291,7 +291,7 @@ function zip(list) {
 
 /* ---------- 원감: 받을 것 추가·고치기, 알림 문구 ---------- */
 function edit(i) {
-  var d = S.d, v = i || { group: "", title: "", age: "전체", kind: "photo", min: 1, due: "2027-01-08", note: "", owners: [] }, gs = groupBy(d.items, function (x) { return x.group; });
+  var d = S.d, v = i || { group: "", title: "", age: "전체", kind: "photo", min: 1, due: "2027-01-11", note: "", owners: [] }, gs = groupBy(d.items, function (x) { return x.group; });
   S.open = null;
   $pop.innerHTML = '<div class="dlg"><form class="card" id="ef"><h2>' + (i ? "이 칸 고치기" : "받을 것 추가") + '</h2><label>이름<input type="text" name="title" maxlength="60" required value="' + esc(v.title) + '"></label>' +
     '<label>묶음 (고르거나 새로 적기)<input type="text" name="group" maxlength="40" list="gl" value="' + esc(v.group) + '" placeholder="추가로 받을 것"></label><datalist id="gl">' + gs.map(function (g) { return '<option value="' + esc(g.k) + '">'; }).join("") + "</datalist>" +
