@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="은빛도담">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=3">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=3">
-<link rel="manifest" href="manifest.webmanifest?v=3">
+<link rel="manifest" href="manifest.webmanifest?v=4">
 <meta name="theme-color" content="#b9d3e0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -117,7 +117,7 @@ footer{margin-top:auto;align-self:center;padding:7px 16px;border-radius:18px;bac
     <small>한 번 들어오면 모든 앱이 로그인 없이 열려요.</small>
   </form>
   <nav class="grid" id="grid" aria-label="바로가기"></nav>
-  <footer><span id="hint">아이콘을 눌러 들어가요</span><button class="link" id="lo" hidden>다른 사람으로 로그인</button></footer>
+  <footer><span id="hint">아이콘을 눌러 들어가요</span><button class="link" id="inst" type="button" hidden>앱으로 설치</button><button class="link" id="lo" hidden>다른 사람으로 로그인</button></footer>
   </main>
 <button class="fab" id="fab" type="button" aria-label="숨긴 앱: 마니또이벤트" title="숨긴 앱: 마니또이벤트" onclick="openApp('manito')" hidden><img src="manito/icon-192.png" alt=""></button>
 <div class="toastbar" id="toast" hidden></div>
@@ -216,6 +216,20 @@ $("lo").onclick = function () { if (confirm("로그아웃할까요? 모든 앱�
 render();
 warm();
 window.addEventListener("pageshow", function () { warm(); guideBadge(); });
+// 앱으로 설치 (2027-01-01): 안드로이드·컴퓨터는 설치 창을 바로 띄우고, 안 되는 곳에서는 방법을 알려 줘요. 이미 앱으로 열었으면 단추를 숨겨요.
+(function () {
+  var b = $("inst"), ask = null, ua = navigator.userAgent;
+  var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  b.hidden = !!navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); ask = e; });
+  window.addEventListener("appinstalled", function () { ask = null; b.hidden = true; toast("설치했어요. 홈 화면의 은빛도담을 눌러 주세요"); });
+  b.onclick = function () {
+    if (ask) { var a = ask; ask = null; a.prompt(); return; }
+    if (/KAKAOTALK|NAVER|Instagram/i.test(ua)) alert("여기서는 설치할 수 없어요.\n\n" + (ios ? "사파리" : "크롬") + "에서 이 주소를 열어 주세요.\nakj387-hub.github.io/eunbit");
+    else if (ios) alert("아이폰·아이패드에서 설치하기\n\n1. 사파리의 공유 단추(네모에 위쪽 화살표)를 눌러요.\n2. '홈 화면에 추가'를 눌러요.\n3. '추가'를 눌러요.");
+    else alert("설치하기\n\n1. 크롬 오른쪽 위 점 세 개(⋮)를 눌러요.\n2. '홈 화면에 추가' 또는 '설치'를 눌러요.\n\n이미 설치했다면 홈 화면에서 은빛도담을 찾아보세요.");
+  };
+})();
 </script>
 <!-- WINTER-START --><!-- 겨울 꾸밈 (2026-12-26). 되돌리기: WINTER-START 줄부터 WINTER-END 줄까지 지우면 돼요. -->
 <script>
