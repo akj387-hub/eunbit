@@ -152,7 +152,7 @@ function sideHtml() {
     }).join("") : "");
 }
 function shell(main) {
-  $app.innerHTML = '<div class="wrap ' + (S.d ? "has-doc" : "no-doc") + '"><div class="row sp"><div><h1>구매요구서</h1><p class="muted">' + esc(S.list.name) + ' 선생님</p></div><a class="home" id="goHome" href="../">홈</a></div>' +
+  $app.innerHTML = '<div class="wrap ' + (S.d ? "has-doc" : "no-doc") + '"><div class="row sp"><div><h1>구매요구서</h1><p class="muted">' + esc(S.list.name) + ' 선생님</p></div><div class="row"><a class="home" href="guide.html" target="_blank" rel="noopener">사용설명서</a><a class="home" id="goHome" href="../">홈</a></div></div>' +
     '<div class="desk"><nav class="side" id="side" aria-label="새로 쓰기와 열기"></nav><main class="main">' + main + "</main></div></div>";
   $("goHome").onclick = function (e) { e.preventDefault(); finish(function () { location.href = "../"; }); };
   $("side").innerHTML = sideHtml();
@@ -185,21 +185,31 @@ function finish(next) {
   if (document.querySelector(".dlg")) return;
   if (!hasText() || (!S.dirty && !S.d.old)) { clearDoc(next); return; }
   ask("PC에 저장할까요?", "저장하지 않으면 쓴 내용과 사진이 사라지고 되살릴 수 없어요.", [
-    ["PC에 저장하기", function () { toPc(next); }],
+    ["한글 파일로 저장", function () { toPc(next, "hwp"); }],
+    ["앱에서 다시 고칠 파일로 저장", function () { toPc(next, "app"); }],
     ["저장하지 않고 지우기", function () { clearDoc(next); }, "bad"],
     ["계속 쓰기", null]
   ]);
 }
+function pickKind(next) {
+  ask("어떤 파일로 저장할까요?", "한글 파일은 한글 프로그램에서 고쳐요. 앱 파일은 ‘PC에 저장한 것 열기’로 다시 열어 고쳐요.", [
+    ["한글 파일로 저장", function () { toPc(next, "hwp"); }],
+    ["앱에서 다시 고칠 파일로 저장", function () { toPc(next, "app"); }],
+    ["그만두기", null]
+  ]);
+}
 // 파일이 정말 생겼는지는 앱이 알 수 없어서, 선생님이 확인한 뒤에만 지워요
-function toPc(next) {
-  return download().then(function () {
-    ask("파일이 생겼나요?", "내려받은 파일(다운로드 폴더)에 ‘" + fileName() + "’ 파일이 있는지 확인해 주세요.", [
+function toPc(next, kind) {
+  return (kind === "hwp" ? hwpFile() : appFile()).then(function (blob) {
+    var name = fileName(kind === "hwp" ? ".hwpx" : ".html"); saveBlob(blob, name);
+    ask("파일이 생겼나요?", "내려받은 파일(다운로드 폴더)에 ‘" + name + "’ 파일이 있는지 확인해 주세요.", [
       ["네, 앱에서 지우기", function () { clearDoc(next); }],
-      ["다시 저장하기", function () { toPc(next); }],
+      ["다시 저장하거나 다른 파일로도 저장", function () { pickKind(next); }],
       ["지우지 않고 계속 쓰기", null]
     ]);
   }).catch(function (e) { toast("저장하지 못했어요. " + msg(e)); });
 }
+function saveBlob(blob, name) { var a = document.createElement("a"), u = URL.createObjectURL(blob); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000); }
 function clearDoc(next) {
   var old = S.d && S.d.old;
   function done() { S.d = null; S.dirty = false; $("view").hidden = true; $("view").innerHTML = ""; next(); }
@@ -207,21 +217,72 @@ function clearDoc(next) {
   call("remove", old).then(function () { S.list.docs = S.list.docs.filter(function (x) { return x.id !== old; }); done(); }).catch(function (e) { toast(msg(e)); });
 }
 function toStart() { renderList(); toast("지웠어요."); }
-function fileName() { var c = function (s) { return String(s).replace(/[\\/:*?"<>|\s]+/g, " ").trim().slice(0, 40); }; return ["구매요구서", c(S.d.date), c(S.d.title)].filter(Boolean).join("_") + ".html"; }
+function fileName(ext) { var c = function (s) { return String(s).replace(/[\\/:*?"<>|\s]+/g, " ").trim().slice(0, 40); }; return ["구매요구서", c(S.d.date), c(S.d.title)].filter(Boolean).join("_") + ext; }
 // 두 번 누르면 양식이 열리는 파일. 안에 적은 내용도 들어 있어 앱에서 다시 열 수 있어요.
-async function download() {
+async function appFile() {
   var d = S.d, box = document.createElement("div"); box.style.cssText = "position:absolute;left:-9999px;top:0"; document.body.appendChild(box);
   try { await drawPages(box, d); var pages = box.innerHTML; } finally { box.remove(); }
   var css = document.querySelector("style").textContent; css = css.slice(css.indexOf("/* ---- 인쇄 화면"));
   var data = JSON.stringify({ app: "eunbit-purchase", v: 1, title: d.title, date: d.date, checkDate: d.checkDate, checker: d.checker, items: filled(d), photos: d.photos }).replace(/</g, "\\u003c");
-  var html = '<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' + esc(fileName().replace(/\.html$/, "")) + "</title><style>*{box-sizing:border-box}body{margin:0;background:#7d8696}#vbar button{font:inherit;padding:8px 20px}\n" + css + '</style></head><body><div id="vbar"><span>고치려면 은빛도담 구매요구서에서 ‘PC에 저장한 것 열기’를 눌러 이 파일을 골라 주세요.</span><button onclick="print()">인쇄</button></div>' + pages + '<script type="application/json" id="purchase-data">' + data + "<\/script></body></html>";
-  var a = document.createElement("a"), u = URL.createObjectURL(new Blob([html], { type: "text/html" })); a.href = u; a.download = fileName(); document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000);
+  var html = '<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' + esc(fileName("")) + "</title><style>*{box-sizing:border-box}body{margin:0;background:#7d8696}#vbar button{font:inherit;padding:8px 20px}\n" + css + '</style></head><body><div id="vbar"><span>고치려면 은빛도담 구매요구서에서 ‘PC에 저장한 것 열기’를 눌러 이 파일을 골라 주세요.</span><button onclick="print()">인쇄</button></div>' + pages + '<script type="application/json" id="purchase-data">' + data + "<\/script></body></html>";
+  return new Blob([html], { type: "text/html" });
 }
+
+/* ---------- 한글 파일(.hwpx) ---------- */
+// 원본 양식으로 만든 틀(hwpform.json)의 자리에 글과 사진을 채워요
+var HF = null, PT = [[9, 1000], [16, 900], [17, 800], [18, 700], [19, 600]];
+var HW = { name: 7791, unit: 6942, qty: 4112, price: 4811, amount: 6093, use: 8528, check: 6331, note: 4962 };
+function xt(s) { return esc(String(s == null ? "" : s).replace(/[\u0000-\u001f\ufffe\uffff]/g, " ").replace(/[\ud800-\udbff](?![\udc00-\udfff])|(^|[^\ud800-\udbff])[\udc00-\udfff]/g, "$1")).replace(/&#39;/g, "&apos;"); }
+// 글이 칸보다 길면 작은 글씨를 골라 줄 높이를 지켜요 (한글은 전각 1, 영문·숫자는 반 칸으로 셈)
+function hwpRun(k, v) {
+  var len = 0, one = k === "qty" || k === "price" || k === "amount"; v = String(v); for (var c of v) len += c.charCodeAt(0) < 256 ? .5 : 1;
+  var pick = PT.filter(function (p) { var w = Math.floor((HW[k] - 1020) / p[1] * 2) / 2, n = Math.ceil(len * (len > w ? 1.12 : 1) / w); return one ? n <= 1 : (n - 1) * p[1] * 1.6 + p[1] <= 3300; })[0] || PT[4];
+  return '<hp:run charPrIDRef="' + pick[0] + '"><hp:t>' + xt(v) + "</hp:t></hp:run>";
+}
+function hwpPic(n, w, h, pw, ph) {
+  var m = ' e1="1" e2="0" e3="0" e4="0" e5="1" e6="0"/>', id = 1800000000 + n;
+  return '<hp:run charPrIDRef="9"><hp:pic id="' + id + '" zOrder="' + n + '" numberingType="PICTURE" textWrap="TOP_AND_BOTTOM" textFlow="BOTH_SIDES" lock="0" dropcapstyle="None" href="" groupLevel="0" instid="' + (id + 100) + '" reverse="0"><hp:offset x="0" y="0"/><hp:orgSz width="' + w + '" height="' + h + '"/><hp:curSz width="' + w + '" height="' + h + '"/><hp:flip horizontal="0" vertical="0"/><hp:rotationInfo angle="0" centerX="' + (w >> 1) + '" centerY="' + (h >> 1) + '" rotateimage="1"/><hp:renderingInfo><hc:transMatrix' + m + "<hc:scaMatrix" + m + "<hc:rotMatrix" + m + '</hp:renderingInfo><hc:img binaryItemIDRef="image' + n + '" bright="0" contrast="0" effect="REAL_PIC" alpha="0"/><hp:imgRect><hc:pt0 x="0" y="0"/><hc:pt1 x="' + w + '" y="0"/><hc:pt2 x="' + w + '" y="' + h + '"/><hc:pt3 x="0" y="' + h + '"/></hp:imgRect><hp:imgClip left="0" right="' + pw * 75 + '" top="0" bottom="' + ph * 75 + '"/><hp:inMargin left="0" right="0" top="0" bottom="0"/><hp:imgDim dimwidth="' + pw * 75 + '" dimheight="' + ph * 75 + '"/><hp:effects/><hp:sz width="' + w + '" widthRelTo="ABSOLUTE" height="' + h + '" heightRelTo="ABSOLUTE" protect="0"/><hp:pos treatAsChar="1" affectLSpacing="0" flowWithText="1" allowOverlap="0" holdAnchorAndSO="0" vertRelTo="PARA" horzRelTo="PARA" vertAlign="TOP" horzAlign="LEFT" vertOffset="0" horzOffset="0"/><hp:outMargin left="0" right="0" top="0" bottom="0"/></hp:pic><hp:t/></hp:run>';
+}
+async function hwpFile() {
+  var d = S.d, items = filled(d);
+  if (!HF) HF = await fetch("hwpform.json").then(function (r) { if (!r.ok) throw new Error("한글 양식을 불러오지 못했어요."); return r.json(); });
+  var dims = await Promise.all(d.photos.map(function (u) { return new Promise(function (ok, no) { var im = new Image(); im.onload = function () { ok([im.naturalWidth, im.naturalHeight]); }; im.onerror = function () { no(new Error("사진을 열 수 없어요.")); }; im.src = u; }); }));
+  function photos(side) {
+    var mine = d.photos.map(function (_, n) { return n; }).filter(function (n) { return n % 2 === side; }), box = [(side ? 25914 : 23656) - 1300, 13900];
+    return mine.map(function (n) { var p = dims[n], k = Math.min(box[0] / mine.length / p[0], box[1] / p[1]); return hwpPic(n + 1, Math.floor(p[0] * k), Math.floor(p[1] * k), p[0], p[1]); }).join("") || '<hp:run charPrIDRef="9"/>';
+  }
+  var body = "", pg = 0;
+  do {
+    var part = items.slice(pg * ROWS, pg * ROWS + ROWS);
+    body += (pg ? '<hp:p id="0" paraPrIDRef="13" styleIDRef="0" pageBreak="1" columnBreak="0" merged="0"><hp:run charPrIDRef="1">' : "") + HF.table.replace(/\{\{(?:(\d)\.)?(\w+)\}\}/g, function (_, r, k) {
+      if (r) { var v = part[r] && part[r][k]; return v ? hwpRun(k, k === "price" || k === "amount" ? won(v) : v) : '<hp:run charPrIDRef="9"/>'; }
+      return k === "tid" ? String(1993773288 + pg) : k === "photo0" || k === "photo1" ? (pg ? '<hp:run charPrIDRef="9"/>' : photos(+k.slice(-1))) : xt(d[k]);
+    }) + "<hp:t/></hp:run></hp:p>";
+    pg++;
+  } while (pg * ROWS < items.length);
+  var enc = new TextEncoder(), files = [["mimetype", enc.encode("application/hwp+zip")]];
+  Object.keys(HF.files).forEach(function (n) { files.push([n, enc.encode(HF.files[n].replace("{{images}}", d.photos.map(function (_, i) { return '<opf:item id="image' + (i + 1) + '" href="BinData/image' + (i + 1) + '.jpg" media-type="image/jpg" isEmbeded="1"/>'; }).join("")))]); });
+  files.push(["Contents/section0.xml", enc.encode(HF.pre + body + "</hs:sec>")]);
+  d.photos.forEach(function (u, i) { files.push(["BinData/image" + (i + 1) + ".jpg", Uint8Array.from(atob(u.split(",")[1]), function (c) { return c.charCodeAt(0); })]); });
+  return new Blob([zip(files)], { type: "application/hwp+zip" });
+}
+// 압축하지 않고 묶기만 하는 zip
+function zip(files) {
+  var tb = zip.t || (zip.t = Array.from({ length: 256 }, function (_, n) { for (var k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ n >>> 1 : n >>> 1; return n >>> 0; })), out = [], dir = [], at = 0, dl = 0;
+  files.forEach(function (f) {
+    var nm = new TextEncoder().encode(f[0]), b = f[1], c = -1; for (var i = 0; i < b.length; i++) c = tb[(c ^ b[i]) & 255] ^ c >>> 8; c = ~c >>> 0;
+    function head(sig, extra) { var h = new DataView(new ArrayBuffer(extra ? 46 : 30)), o = extra ? 2 : 0; h.setUint32(0, sig, true); if (extra) h.setUint16(4, 20, true); h.setUint16(4 + o, 20, true); h.setUint16(12 + o, 0x5C21, true); h.setUint32(14 + o, c, true); h.setUint32(18 + o, b.length, true); h.setUint32(22 + o, b.length, true); h.setUint16(26 + o, nm.length, true); if (extra) h.setUint32(42, at, true); return new Uint8Array(h.buffer); }
+    dir.push(head(0x02014b50, true), nm); dl += 46 + nm.length; out.push(head(0x04034b50), nm, b); at += 30 + nm.length + b.length;
+  });
+  var e = new DataView(new ArrayBuffer(22)); e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, dl, true); e.setUint32(16, at, true);
+  var all = out.concat(dir, new Uint8Array(e.buffer)), r = new Uint8Array(at + dl + 22), p = 0; all.forEach(function (x) { r.set(x, p); p += x.length; }); return r;
+}
+
 // 파일에서는 정해진 칸의 글과 사진만 꺼내요 (다른 것은 버려요)
 function readFile(f) {
   return f.text().then(function (t) {
     var o; try { o = JSON.parse(new DOMParser().parseFromString(t, "text/html").getElementById("purchase-data").textContent); } catch (e) {}
-    if (!o || o.app !== "eunbit-purchase") throw new Error("구매요구서 앱에서 저장한 파일이 아니에요.");
+    if (!o || o.app !== "eunbit-purchase") throw new Error(/\.hwpx?$/i.test(f.name) ? "한글 파일은 한글 프로그램에서 열어 주세요." : "구매요구서 앱에서 저장한 파일이 아니에요.");
     var s = function (v, n) { return typeof v === "string" ? v.slice(0, n) : ""; };
     return { title: s(o.title, 100), date: s(o.date, 30), checkDate: s(o.checkDate, 60), checker: s(o.checker, 30),
       items: (Array.isArray(o.items) ? o.items : []).slice(0, MAX_ITEMS).map(function (i) { var r = {}; KEYS.forEach(function (k) { r[k[0]] = s(i && i[k[0]], 200); }); return r; }),
@@ -269,7 +330,7 @@ function renderEdit() {
   document.querySelectorAll("[data-pdel]").forEach(function (b) { b.onclick = function () { d.photos.splice(+b.dataset.pdel, 1); touch(); renderEdit(); }; });
   document.querySelectorAll("[data-d]").forEach(function (x) { x.oninput = function () { d[x.dataset.d] = x.value; touch(); }; });
   $("useBtn").onclick = function () { var v = $("useAll").value.trim(); if (!v) return; var f = filled(d); if (!f.length) { toast("물품을 먼저 적어 주세요."); return; } f.forEach(function (i) { if (!i.use) i.use = v; }); $("useAll").value = ""; touch(); drawItems(); };
-  $("save").onclick = function () { if (S.busy) toast("사진을 넣고 있어요. 잠시 뒤 눌러 주세요."); else if (!hasText()) toast("물품을 먼저 적어 주세요."); else toPc(toStart); };
+  $("save").onclick = function () { if (S.busy) toast("사진을 넣고 있어요. 잠시 뒤 눌러 주세요."); else if (!hasText()) toast("물품을 먼저 적어 주세요."); else pickKind(toStart); };
   $("prt").onclick = function () { openPrint(d); };
   $("del").onclick = function () { finish(toStart); };
   drawItems();

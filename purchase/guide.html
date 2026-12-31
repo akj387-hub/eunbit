@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>구매요구서 사용설명서</title>
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
+<style>
+:root{--ink:#5c3444;--muted:#86606f;--line:#f0cfda;--soft:#fdf0f4;--accent:#b84a70;--dk:#97375a;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--soft);color:var(--ink);font:17px/1.7 "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere;-webkit-text-size-adjust:100%}
+main{max-width:760px;margin:0 auto;padding:26px 18px 60px}
+h1,h2,h3{font-family:"Jua","Noto Sans KR","Malgun Gothic",sans-serif;font-weight:400;margin:0;line-height:1.35}
+h1{font-size:2rem}h2{font-size:1.4rem;margin:0 0 8px}h3{font-size:1.12rem;margin:18px 0 2px;color:var(--dk)}
+p{margin:0 0 10px}ul,ol{margin:0 0 10px;padding-left:1.4em}li{margin:3px 0}
+section{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;margin-top:16px}
+img{display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:12px;margin:12px auto}
+img.s{max-width:min(100%,360px)}
+.n{display:inline-grid;place-items:center;width:1.7em;height:1.7em;border-radius:50%;background:var(--accent);color:#fff;font-size:.95em;margin-right:8px}
+.warn{background:#fff2c9;color:#7a5000;border-radius:12px;padding:12px 16px}
+.warn p:last-child,section>:last-child{margin-bottom:0}
+table{width:100%;border-collapse:collapse;margin:6px 0 10px}th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--soft);font-weight:700}
+.top{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.top a,.top button{font:400 1rem "Jua","Malgun Gothic",sans-serif;padding:10px 18px;border-radius:12px;border:0;background:var(--accent);color:#fff;text-decoration:none;cursor:pointer}
+.top button{background:#fff;color:var(--dk);box-shadow:inset 0 0 0 1.5px var(--line)}
+a:focus-visible,button:focus-visible{outline:3px solid #e79db6;outline-offset:2px}
+@page{size:A4;margin:14mm}
+@media print{body{background:#fff;font-size:11pt}main{max-width:none;padding:0}.top{display:none}section{border:0;border-top:1px solid var(--line);border-radius:0;padding:12px 0}img{max-height:95mm;width:auto;break-inside:avoid}h2,h3{break-after:avoid}}
+</style>
+</head>
+<body>
+<main>
+<h1>구매요구서 사용설명서</h1>
+<p>칸에 적으면 물품구매요구서 양식 그대로 인쇄하고, 한글 파일로도 저장할 수 있어요.</p>
+<div class="top"><a href="app.html">구매요구서 열기</a><button onclick="print()">설명서 인쇄</button></div>
+
+<section class="warn"><p><b>꼭 알아 두세요.</b> 쓴 내용은 앱에 남지 않아요. 다 쓰면 <b>PC에 저장</b>하거나 <b>인쇄</b>해 주세요. 쓰는 중에 창을 닫거나 새로고침하면 사라져요.</p></section>
+
+<section><h2><span class="n">1</span>들어가기</h2>
+<ol><li>은빛도담 홈에서 <b>구매요구서</b>를 눌러요. 안 보이면 새로고침해 주세요.</li><li>코드를 물으면 은빛도담에서 쓰는 내 코드를 넣어요.</li><li><b>새로 쓰기</b>를 눌러요.</li></ol>
+<img class="s" src="guide/start.jpg" alt="새로 쓰기와 PC에 저장한 것 열기 버튼"></section>
+
+<section><h2><span class="n">2</span>칸에 적기</h2>
+<img src="guide/cells.jpg" alt="제목, 날짜, 물품 칸에 적은 화면">
+<ul><li><b>한 개 가격</b>을 적으면 금액은 저절로 계산돼요. 할인이나 묶음 값이면 금액을 직접 고쳐요.</li><li>엔터나 탭 키를 누르면 다음 칸으로 가요. 줄은 적는 대로 늘어나요.</li><li><b>노란 칸</b>은 아직 비어 있다는 표시예요.</li><li>용도가 모두 같으면 아래 칸에 한 번만 적고 <b>빈칸에 모두 넣기</b>를 눌러요.</li><li>줄 끝의 <b>▾</b>를 누르면 검수확인, 비고(구매처), 이 줄 빼기가 나와요.</li><li>배송비도 물품처럼 한 줄에 적어요.</li><li>물품이 9개를 넘으면 다음 장으로 이어져요. 45개까지 적을 수 있어요.</li></ul></section>
+
+<section><h2><span class="n">3</span>캡처 사진 붙이기</h2>
+<img src="guide/photo.jpg" alt="캡처 올리기 칸과 붙인 사진">
+<ul><li><b>캡처 올리기</b>를 누르거나, 사진을 끌어다 놓거나, 캡처한 뒤 Ctrl+V를 눌러요. 4장까지 돼요.</li><li>사진은 양식 맨 아래 칸에 들어가요. 사진 속 글자를 읽어 주지는 않아요.</li><li>이름, 주소, 전화번호, 카드 정보가 보이면 잘라 내고 올려 주세요.</li></ul></section>
+
+<section><h2><span class="n">4</span>인쇄하기</h2>
+<ol><li>아래쪽 <b>인쇄</b>를 누르면 양식이 보여요. 빈칸이나 잘린 글이 있으면 위에 알려 줘요.</li><li>오른쪽 위 <b>인쇄</b>를 한 번 더 눌러요.</li><li>인쇄 창에서 용지는 <b>A4</b>, 배율은 <b>100%</b>(기본값)로 해 주세요.</li></ol>
+<p>검수일과 검수자는 비워 두고, 물건을 받은 뒤 종이에 손으로 써도 돼요.</p></section>
+
+<section><h2><span class="n">5</span>PC에 저장하고 지우기</h2>
+<p>아래쪽 <b>PC에 저장</b>을 누르거나, 인쇄 창을 닫거나, 다른 화면으로 가려고 하면 물어봐요.</p>
+<img class="s" src="guide/ask.jpg" alt="PC에 저장할까요 물음 창">
+<table><thead><tr><th>고르는 것</th><th>이럴 때 좋아요</th></tr></thead><tbody>
+<tr><td><b>한글 파일로 저장</b></td><td>한글 프로그램에서 열어 고치거나 보관할 때. 앱에서는 다시 열 수 없어요.</td></tr>
+<tr><td><b>앱에서 다시 고칠 파일로 저장</b></td><td>나중에 앱에서 이어서 쓰거나 비슷한 것을 또 쓸 때. 두 번 누르면 양식이 보이고 인쇄도 돼요.</td></tr></tbody></table>
+<p>저장한 다음에는 <b>다운로드</b> 폴더에 파일이 있는지 꼭 확인하고 <b>네, 앱에서 지우기</b>를 눌러요. 지운 것은 되살릴 수 없어요.</p>
+<img class="s" src="guide/check.jpg" alt="파일이 생겼는지 확인하는 창"></section>
+
+<section><h2><span class="n">6</span>저장한 것 다시 고치기</h2>
+<ul><li><b>한글 파일(.hwpx):</b> 파일을 두 번 눌러 한글에서 고쳐요.</li><li><b>앱 파일(.html):</b> 앱에서 <b>PC에 저장한 것 열기</b>를 누르고 파일을 골라요. 고친 뒤에는 다시 저장해야 해요.</li></ul></section>
+
+<section><h2>이럴 때는</h2>
+<h3>한글 파일이 열리지 않아요</h3><p>한글 프로그램이 없거나 오래된 버전이면 열리지 않을 수 있어요. 한글을 업데이트하거나, 앱에서 바로 인쇄해 주세요.</p>
+<h3>한글에서 글씨나 칸 크기가 조금 달라요</h3><p>긴 글은 칸에 맞추려고 글씨를 줄여서 넣어요. 한글에서 글자 크기를 바꿔도 돼요.</p>
+<h3>인쇄 말고 PDF로 갖고 싶어요</h3><p>인쇄 창의 프린터(대상)에서 <b>PDF로 저장</b>을 골라요.</p>
+<h3>예전에 저장한 것이 왼쪽에 보여요</h3><p>12월 31일에 구글에 저장했던 것이에요. 눌러서 연 뒤 PC에 저장하거나 지워 주세요. 다른 선생님에게는 보이지 않아요.</p>
+<h3>휴대폰으로 써도 되나요?</h3><p>적는 것은 되지만, 인쇄와 저장은 컴퓨터에서 하는 것이 좋아요.</p>
+<h3>여럿이 쓰는 컴퓨터예요</h3><p>저장한 파일은 그 컴퓨터를 쓰는 사람이 모두 열 수 있어요. 필요하면 내 폴더로 옮겨 주세요. Chrome이 코드를 저장할지 물으면 저장하지 않는 것이 좋아요.</p></section>
+</main>
+</body>
+</html>
