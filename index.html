@@ -214,7 +214,7 @@ $("lf").onsubmit = function (ev) {
     T = nt; save(); $("code").value = ""; render(); warm(); guideBadge();
   }).then(function () { b.disabled = false; b.textContent = "들어가기"; });
 };
-$("lo").onclick = function () { if (confirm("로그아웃할까요? 모든 앱에서 다시 코드를 넣어야 해요.")) { T = {}; save(); render(); } };
+$("lo").onclick = function () { if (confirm("로그아웃할까요? 모든 앱에서 다시 코드를 넣어야 해요.")) { T = {}; save(); try { Object.keys(localStorage).forEach(function (k) { if (/^swr\./.test(k)) localStorage.removeItem(k); }); } catch (e) {} render(); } };
 render();
 warm();
 window.addEventListener("pageshow", function () { warm(); guideBadge(); });

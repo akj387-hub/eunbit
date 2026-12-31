@@ -104,7 +104,10 @@ var $app = $("app"), $pop = $("pop");
 function $(id) { return document.getElementById(id); }
 function all(q, f) { [].forEach.call(document.querySelectorAll(q), f); }
 function tokAll() { try { return JSON.parse(localStorage.getItem(EK) || "{}") || {}; } catch (e) { return {}; } }
-function tokSet(v) { var t = tokAll(); if (v) t[AK] = v; else delete t[AK]; try { localStorage.setItem(EK, JSON.stringify(t)); } catch (e) {} }
+function tokSet(v) { var t = tokAll(); if (v) t[AK] = v; else { delete t[AK]; try { localStorage.removeItem("swr." + AK); } catch (e) {} } try { localStorage.setItem(EK, JSON.stringify(t)); } catch (e) {} }
+// 지난번 자료를 이 휴대폰에 적어 두고 바로 보여 줘요. 로그아웃하거나 다른 코드로 들어오면 지워요. 사진은 적어 두지 않아요
+function swrGet() { try { var o = JSON.parse(localStorage.getItem("swr." + AK) || "null"); if (o && o.t && o.t === S.token) return o.d; localStorage.removeItem("swr." + AK); } catch (e) {} return null; }
+function swrSet(d) { try { localStorage.setItem("swr." + AK, JSON.stringify({ t: S.token, d: d })); } catch (e) {} }
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 function toast(m) { var t = $("toast"); t.textContent = m; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(function () { t.hidden = true; }, 3500); }
 function msg(e) { return /Failed to fetch|NetworkError|Load failed|JSON/.test(e.message) ? "연결이 안 돼요. 잠시 뒤 다시 해 주세요." : e.message; }
@@ -143,8 +146,16 @@ function renderLogin() {
   f.querySelector("input").focus();
 }
 function load(quiet) {
-  if (!quiet) $app.innerHTML = '<div class="login"><p class="muted">불러오는 중…</p></div>';
-  return call("boot").then(function (r) { S.d = r; render(); }).catch(function (e) {
+  var c = quiet ? null : swrGet();
+  S.stale = false; S.next = "";
+  if (c) { try { S.stale = true; S.d = c; render(); toast("새 내용 확인 중…"); } catch (e) { c = S.d = null; S.stale = false; } }
+  if (!quiet && !c) $app.innerHTML = '<div class="login"><p class="muted">불러오는 중…</p></div>';
+  return call("boot").then(function (r) {
+    var q = S.next, b; S.stale = false; S.next = ""; S.d = r; render();
+    if (c) $("toast").hidden = true;
+    if (q) { b = document.querySelector(q); if (b) b.click(); else toast("그 사이에 내용이 바뀌었어요. 다시 골라 주세요"); }
+  }).catch(function (e) {
+    S.stale = false; S.next = "";
     if (!S.token) return; if (quiet) return toast(msg(e));
     $app.innerHTML = '<div class="login"><div class="card"><p>' + esc(msg(e)) + '</p><button class="btn" id="again">다시 하기</button></div></div>'; $("again").onclick = function () { load(); };
   });
@@ -166,6 +177,7 @@ function tile(c) {
     (a ? '<div class="tools"><button data-ow="' + i + '"' + (c.owners.length ? "" : ' class="need"') + ' aria-label="' + n + ' 담당 정하기">담당</button><button data-ed="' + i + '" aria-label="' + n + ' 고치기">고치기</button><button class="bad" data-hd="' + i + '" aria-label="' + n + ' 삭제">삭제</button></div></div>' : "");
 }
 function render() {
+  if (!S.stale) swrSet(S.d);
   var d = S.d, my = d.items.filter(function (c) { return c.mine && c.files.length < c.n; }), red = d.items.filter(function (c) { return c.mine && asks(c).length; }), sum = 0, got = 0;
   d.items.forEach(function (c) { sum += c.n; got += Math.min(c.n, c.files.length); });
   var list = d.items.filter(function (c) { return S.only === "전체" || (S.only === "내 반" ? c.mine : !done(c)); });
@@ -413,6 +425,14 @@ function tell() {
 }
 window.addEventListener("beforeunload", function (e) { if (S.busy || S.pend.length) { e.preventDefault(); e.returnValue = ""; } });
 document.addEventListener("keydown", function (e) { if (e.key === "Escape" && S.open) close(); });
+// 지난번 화면일 때 누른 단추는 새 내용이 온 뒤에 열어요 (옛 내용에 올리거나 고치지 않게)
+$app.addEventListener("click", function (e) {
+  var b = S.stale && e.target.closest("button"); if (!b || b.hasAttribute("data-t")) return;
+  e.preventDefault(); e.stopPropagation(); S.next = b.id ? "#" + b.id : "";
+  ["data-i", "data-ow", "data-ed", "data-hd"].forEach(function (k) { if (b.hasAttribute(k)) S.next = "#app [" + k + '="' + CSS.escape(b.getAttribute(k)) + '"]'; });
+  toast("새 내용을 확인하고 바로 열게요…");
+}, true);
+window.addEventListener("pagehide", function () { if (S.token && S.d && !S.stale) swrSet(S.d); });
 if (S.token) load(); else renderLogin();
 </script>
 </body>

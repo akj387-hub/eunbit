@@ -95,7 +95,10 @@ var S = { token: tokAll()[AK] || "", list: null, d: null, dirty: false, busy: 0,
 var $app = $("app");
 function $(id) { return document.getElementById(id); }
 function tokAll() { try { return JSON.parse(localStorage.getItem(EK) || "{}") || {}; } catch (e) { return {}; } }
-function tokSet(v) { var t = tokAll(); if (v) t[AK] = v; else delete t[AK]; try { localStorage.setItem(EK, JSON.stringify(t)); } catch (e) {} }
+function tokSet(v) { var t = tokAll(); if (v) t[AK] = v; else { delete t[AK]; try { localStorage.removeItem("swr." + AK); } catch (e) {} } try { localStorage.setItem(EK, JSON.stringify(t)); } catch (e) {} }
+// 선생님 이름만 이 휴대폰에 적어 두고 바로 보여 줘요. 로그아웃하거나 다른 코드로 들어오면 지워요. 쓴 내용과 사진은 적어 두지 않아요
+function swrGet() { try { var o = JSON.parse(localStorage.getItem("swr." + AK) || "null"); if (o && o.t && o.t === S.token) return o.d; localStorage.removeItem("swr." + AK); } catch (e) {} return null; }
+function swrSet(d) { try { localStorage.setItem("swr." + AK, JSON.stringify({ t: S.token, d: d })); } catch (e) {} }
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 function toast(m) { var t = $("toast"); t.textContent = m; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(function () { t.hidden = true; }, 3500); }
 function msg(e) { return /Failed to fetch|NetworkError|Load failed/.test(e.message) ? "연결이 안 돼요. 잠시 뒤 다시 해 주세요." : e.message; }
@@ -137,9 +140,15 @@ function askCode() {
 }
 function home() {
   S.d = null; S.dirty = false;
-  $app.innerHTML = '<div class="login"><p class="muted">불러오는 중…</p></div>';
-  call("list").then(function (r) { S.list = r; renderList(); }).catch(function (e) {
-    if (!S.token) return;
+  var c = swrGet();
+  if (c && c.name) { S.list = { name: c.name, docs: [] }; renderList(); }
+  else { c = null; $app.innerHTML = '<div class="login"><p class="muted">불러오는 중…</p></div>'; }
+  call("list").then(function (r) {
+    swrSet({ name: r.name }); S.list = r;
+    if (!c) return renderList();
+    if (r.docs.length || r.name !== c.name) { if (S.d) sideFill(); else renderList(); }
+  }).catch(function (e) {
+    if (!S.token) return; if (c) return toast(msg(e));
     $app.innerHTML = '<div class="login"><div class="card"><p>' + esc(msg(e)) + '</p><button class="btn" id="again">다시 하기</button></div></div>'; $("again").onclick = home;
   });
 }
@@ -155,6 +164,9 @@ function shell(main) {
   $app.innerHTML = '<div class="wrap ' + (S.d ? "has-doc" : "no-doc") + '"><div class="row sp"><div><h1>구매요구서</h1><p class="muted">' + esc(S.list.name) + ' 선생님</p></div><div class="row"><a class="home" href="guide.html" target="_blank" rel="noopener">사용설명서</a><a class="home" id="goHome" href="../">홈</a></div></div>' +
     '<div class="desk"><nav class="side" id="side" aria-label="새로 쓰기와 열기"></nav><main class="main">' + main + "</main></div></div>";
   $("goHome").onclick = function (e) { e.preventDefault(); finish(function () { location.href = "../"; }); };
+  sideFill();
+}
+function sideFill() {
   $("side").innerHTML = sideHtml();
   $("new").onclick = function () { finish(function () { openDoc({ title: "", date: today(), checkDate: "", checker: "", items: [], photos: [] }); }); };
   $("open").onchange = function () { var f = this.files[0]; this.value = ""; if (f) finish(function () { readFile(f).then(openDoc).catch(function (e) { toast(e.message); }); }); };
