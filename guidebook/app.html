@@ -53,8 +53,8 @@ input[type=text],input[type=password],input[type=date],input[type=number],select
 .sheet .it{border:0;border-bottom:1px solid var(--line);border-radius:0;display:grid;grid-template-columns:28px 46px minmax(0,1fr) auto;gap:10px;align-items:center}.sheet .it:last-child{border-bottom:0}
 .ck{width:25px;height:25px;border:2px solid var(--accent);border-radius:7px;display:grid;place-items:center;color:#fff;font-weight:700}.ck.on{background:var(--accent)}
 .cell{display:grid;grid-template-rows:1fr auto;min-width:0}.cell .it{border-bottom-left-radius:0;border-bottom-right-radius:0}
-.tools{display:grid;grid-template-columns:1fr 1fr;background:var(--paper);border:1px solid var(--line);border-top:0;border-radius:0 0 14px 14px;overflow:hidden}
-.tools button{border:0;background:none;min-height:44px;font-family:var(--f-t);color:var(--dk)}.tools .bad{color:var(--bad);border-left:1px solid var(--line)}
+.tools{display:grid;grid-template-columns:repeat(3,1fr);background:var(--paper);border:1px solid var(--line);border-top:0;border-radius:0 0 14px 14px;overflow:hidden}
+.tools button{border:0;background:none;min-height:44px;font-family:var(--f-t);color:var(--dk)}.tools button{padding:0 2px}.tools button+button{border-left:1px solid var(--line)}.tools .bad{color:var(--bad)}.tools .need{background:var(--mark);color:#4a3608}
 .fold{border-top-left-radius:0!important;position:relative;margin-top:13px}
 .fold::before{content:"";position:absolute;left:-1px;top:-12px;width:78px;height:12px;border-radius:9px 9px 0 0;background:var(--accent)}
 .dlg{position:fixed;inset:0;background:rgba(25,30,40,.5);z-index:40;overflow:auto;padding:18px;display:grid;place-items:center}
@@ -140,7 +140,7 @@ function groupBy(list, key) {
   return o;
 }
 function st(i) { return '<span class="st ' + (done(i) ? "ok" : "no") + '">' + (done(i) ? "다 됨 " + i.files.length : i.files.length + "/" + i.min) + (i.kind === "photo" ? "장" : "개") + "</span>"; }
-function it(i, h) { return (S.d.me.admin ? '<div class="cell">' : "") + '<button class="it' + (DESIGN === 1 ? " fold" : "") + '" data-i="' + esc(i.id) + '">' + h + "</button>" + (S.d.me.admin ? '<div class="tools"><button data-ed="' + esc(i.id) + '" aria-label="' + esc(full(i)) + ' 고치기">고치기</button><button class="bad" data-hd="' + esc(i.id) + '" aria-label="' + esc(full(i)) + ' 삭제">삭제</button></div></div>' : ""); }
+function it(i, h) { return (S.d.me.admin ? '<div class="cell">' : "") + '<button class="it' + (DESIGN === 1 ? " fold" : "") + '" data-i="' + esc(i.id) + '">' + h + "</button>" + (S.d.me.admin ? '<div class="tools"><button data-ow="' + esc(i.id) + '"' + (i.owners.length ? "" : ' class="need"') + ' aria-label="' + esc(full(i)) + ' 담당 정하기">담당</button><button data-ed="' + esc(i.id) + '" aria-label="' + esc(full(i)) + ' 고치기">고치기</button><button class="bad" data-hd="' + esc(i.id) + '" aria-label="' + esc(full(i)) + ' 삭제">삭제</button></div></div>' : ""); }
 function meta(i) { return '<span class="muted">' + esc(who(i)) + " · " + KIND[i.kind] + "</span>"; }
 var nm = function (i) { return '<span class="nm">' + esc(i.title) + "</span>"; }, age = function (i) { return '<span class="age">' + esc(i.age) + "</span>"; };
 function dots(i) { var h = ""; for (var n = 0; n < Math.min(i.min, 12); n++) h += '<i class="' + (n < i.files.length ? "on" : "") + '"></i>'; return '<span class="dots" aria-hidden="true">' + h + "</span>"; }
@@ -166,7 +166,7 @@ function render() {
     (list.length ? board(list) : '<p class="card muted">여기에 해당하는 칸이 없어요.</p>') + "</main>";
   all("#app [data-i]", function (b) { b.onclick = function () { openItem(b.getAttribute("data-i")); }; });
   all("[data-t]", function (b) { b.onclick = function () { S.only = b.getAttribute("data-t"); render(); }; });
-  [["data-ed", edit], ["data-hd", hide]].forEach(function (k) { all("[" + k[0] + "]", function (b) { b.onclick = function () { if (S.busy) return; pick(b.getAttribute(k[0]), k[1]); }; }); });
+  [["data-ow", owner], ["data-ed", edit], ["data-hd", hide]].forEach(function (k) { all("[" + k[0] + "]", function (b) { b.onclick = function () { if (S.busy) return; pick(b.getAttribute(k[0]), k[1]); }; }); });
   if (d.me.admin) { $("add").onclick = function () { edit(null); }; $("tell").onclick = tell; }
 }
 
@@ -297,13 +297,24 @@ function edit(i) {
     '<label>묶음 (고르거나 새로 적기)<input type="text" name="group" maxlength="40" list="gl" value="' + esc(v.group) + '" placeholder="추가로 받을 것"></label><datalist id="gl">' + gs.map(function (g) { return '<option value="' + esc(g.k) + '">'; }).join("") + "</datalist>" +
     '<div class="two"><label>연령<select name="age">' + ["전체", "0세", "1세", "2세", "3세"].map(function (a) { return "<option" + (a === v.age ? " selected" : "") + ">" + a + "</option>"; }).join("") + '</select></label><label>받을 종류<select name="kind">' + [["photo", "사진"], ["hwp", "한글 파일만"], ["doc", "모든 문서·사진"]].map(function (k) { return '<option value="' + k[0] + '"' + (k[0] === v.kind ? " selected" : "") + ">" + k[1] + "</option>"; }).join("") + "</select></label>" +
     '<label>몇 개 이상<input type="number" name="min" min="1" max="99" value="' + v.min + '"></label><label>마감 날짜<input type="date" name="due" value="' + esc(v.due) + '"></label></div>' +
-    '<fieldset><legend>담당 선생님</legend><div class="chips">' + d.staff.map(function (s) { return '<label><input type="checkbox" name="ow" value="' + esc(s) + '"' + (v.owners.indexOf(s) >= 0 ? " checked" : "") + ">" + esc(s) + "</label>"; }).join("") + "</div></fieldset>" +
+    '<fieldset><legend>담당 선생님</legend>' + people(v.owners) + "</fieldset>" +
     '<label>안내할 말 (없어도 돼요)<textarea name="note" rows="2" maxlength="200">' + esc(v.note) + '</textarea></label><p class="err"></p><div class="row"><button class="btn">저장</button><button class="btn line" type="button" id="cx">그만두기</button></div></form></div>';
   var f = $("ef"); $("cx").onclick = function () { $pop.innerHTML = ""; };
   f.onsubmit = function (ev) {
     ev.preventDefault(); var b = f.querySelector(".btn"), e = f.elements; b.disabled = true;
-    call("saveItem", { id: i && i.id, title: e.title.value, group: e.group.value, age: e.age.value, kind: e.kind.value, min: e.min.value, due: e.due.value, note: e.note.value, owners: [].filter.call(f.querySelectorAll("[name=ow]"), function (x) { return x.checked; }).map(function (x) { return x.value; }) })
+    call("saveItem", { id: i && i.id, title: e.title.value, group: e.group.value, age: e.age.value, kind: e.kind.value, min: e.min.value, due: e.due.value, note: e.note.value, owners: picked(f) })
       .then(function () { $pop.innerHTML = ""; toast("저장했어요"); return load(true); }).catch(function (x) { if (!S.token) return; f.querySelector(".err").textContent = msg(x); b.disabled = false; });
+  };
+}
+function people(sel) { return '<div class="chips">' + S.d.staff.map(function (s) { return '<label><input type="checkbox" name="ow" value="' + esc(s) + '"' + (sel.indexOf(s) >= 0 ? " checked" : "") + ">" + esc(s) + "</label>"; }).join("") + "</div>"; }
+function picked(f) { return [].filter.call(f.querySelectorAll("[name=ow]"), function (x) { return x.checked; }).map(function (x) { return x.value; }); }
+function owner(i) {
+  $pop.innerHTML = '<div class="dlg"><form class="card" id="of"><div><span class="age">' + esc(i.age) + "</span><h2>" + esc(i.title) + '</h2></div><fieldset><legend>담당 선생님을 눌러 고르세요 (여러 명도 돼요)</legend>' + people(i.owners) + '</fieldset><p class="err"></p><div class="row"><button class="btn">저장</button><button class="btn line" type="button" id="cx">그만두기</button></div></form></div>';
+  var f = $("of"); $("cx").onclick = function () { $pop.innerHTML = ""; };
+  f.onsubmit = function (ev) {
+    ev.preventDefault(); var b = f.querySelector(".btn"), o = picked(f); b.disabled = true; b.textContent = "저장 중…";
+    call("saveItem", { id: i.id, title: i.title, group: i.group, age: i.age, kind: i.kind, min: i.min, due: i.due, note: i.note, owners: o })
+      .then(function () { $pop.innerHTML = ""; toast(o.length ? "담당: " + o.join(", ") : "담당을 비웠어요"); return load(true); }).catch(function (x) { if (!S.token) return; f.querySelector(".err").textContent = msg(x); b.disabled = false; b.textContent = "저장"; });
   };
 }
 function tellText() {
