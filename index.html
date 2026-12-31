@@ -133,6 +133,7 @@ var APPS = [
   { key: "manito", hide: true, name: "마니또이벤트", icon: "manito/icon-192.png", url: "https://script.google.com/macros/s/AKfycbw6B2_bcFxMihtJxKTYI0UZUL-Ere9dENf6fhN6M8t9Nwqy1pYhiEutyG5cTVw5R3Bd/exec" },
   { key: "purchase", name: "구매요구서", icon: "purchase/icon-192.png", url: "https://script.google.com/macros/s/AKfycbxSF8i9EIsGpvKJcoI26reqc4xjear6cHLUGRmIMwSFN7L0IYPItF4ZYBnG2OfoJt1mcw/exec" },
   { key: "guidebook", name: "운영안내서", icon: "guidebook/icon-192.png", url: "https://script.google.com/macros/s/AKfycbxi_v_6Ynp1-RWfMnnG2Ylc898IzRIKtx8zm7HRfRNT23uVIs5Nd7CUgkIkdJfMXXMkUQ/exec" },
+  { key: "gradphoto", name: "졸업선물 사진", icon: "gradphoto/icon-192.png", url: "https://script.google.com/macros/s/AKfycbzD6EkJARBIr2iFzlHUx1BA0o0E9oMlkZJ6-1xIYlrzHh3547bQpzGWi0WxEvksVRwQ/exec" },
   // 원장님 일정표: 서버가 원장님·원감 코드에만 로그인을 내주고, 그때만 아이콘이 보여요
   { key: "director", name: "원장님 일정표", icon: "director/icon-192.png", only: true, url: "https://script.google.com/macros/s/AKfycbwN6wQFUPLODWWp-QF857Ytmmd7l1hTcTATdTE1dxRJXFnqMhmtci2WgzeIWhgPmqNU/exec" }
 ];
@@ -176,17 +177,18 @@ function secretFab() {
 }
 // 앱 화면은 이 사이트 안에 있어서 누르면 바로 떠요. 구글 서버만 미리 깨워 둬요.
 function warm() {
-  ["duty", "leave", "cert", "purchase", "guidebook"].forEach(function (k) {
+  ["duty", "leave", "cert", "purchase", "guidebook", "gradphoto"].forEach(function (k) {
     var a = APPS.filter(function (x) { return x.key === k; })[0];
     try { fetch(a.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ fn: "__ping", args: [] }) }).catch(function () {}); } catch (e) {}
   });
 }
-// 운영안내서: 내가 아직 덜 올린 것의 수를 빨간 숫자로 보여 줘요
-function guideBadge() {
-  var a = APPS.filter(function (x) { return x.key === "guidebook"; })[0];
-  if (!T.guidebook) return;
-  fetch(a.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ fn: "count", args: [T.guidebook] }) }).then(function (r) { return r.json(); }).then(function (j) {
-    var b = document.querySelector('[data-k="guidebook"]'), o = b && b.querySelector(".badge");
+// 운영안내서·졸업선물 사진: 내가 아직 덜 올린 것의 수를 빨간 숫자로 보여 줘요
+function guideBadge() { badge("guidebook"); badge("gradphoto"); }
+function badge(k) {
+  var a = APPS.filter(function (x) { return x.key === k; })[0];
+  if (!T[k]) return;
+  fetch(a.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ fn: "count", args: [T[k]] }) }).then(function (r) { return r.json(); }).then(function (j) {
+    var b = document.querySelector('[data-k="' + k + '"]'), o = b && b.querySelector(".badge");
     if (o) o.remove();
     if (b && j.ok && j.result > 0) b.insertAdjacentHTML("beforeend", '<span class="badge" aria-label="올릴 것 ' + Number(j.result) + '개">' + Number(j.result) + "</span>");
   }).catch(function () {});
