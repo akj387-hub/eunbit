@@ -62,9 +62,9 @@ function timed(td, run) {
   }, function (e) { td.textContent = /20초/.test(e && e.message) ? "20초↑" : "실패"; td.className = "slow"; }).then(function () { clearTimeout(h); });
 }
 function page(u) { return fetch(u + "?x=" + Math.random(), { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("x"); return r.text(); }); }
-function rpc(u, fn, args) {
+function rpc(u, fn, args, any) {
   return fetch(u, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ fn: fn, args: args }) })
-    .then(function (r) { return r.json(); }).then(function (j) { if (!j.ok) throw new Error("x"); });
+    .then(function (r) { return r.json(); }).then(function (j) { if (!j.ok && !any) throw new Error("x"); });
 }
 function frames(td) {
   var n = 0, t0 = performance.now(), end = false;
@@ -84,7 +84,7 @@ if (!inn) { $("warn").hidden = false; $("warn").textContent = "로그인이 안 
 
 rows.reduce(function (p, r) {
   return p.then(function () { return timed(r.td[1], function () { return page(r.a ? "./" + r.a.k + "/app.html" : "./index.html"); }); })
-    .then(function () { if (r.a) return timed(r.td[2], function () { return rpc(r.a.u, "__ping", []); }); })
+    .then(function () { if (r.a) return timed(r.td[2], function () { return rpc(r.a.u, "__ping", [], true); }); })
     .then(function () {
       if (!r.a) return;
       if (!T[r.a.t]) { r.td[3].textContent = "로그인 전"; return; }
