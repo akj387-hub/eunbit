@@ -68,6 +68,7 @@
   button.tile{font:inherit;cursor:pointer;width:100%;color:inherit}
   .tile.off{opacity:.5}
   .tile .note{font-family:var(--f-body);font-size:.78rem;color:var(--muted);margin-top:-6px}
+  .tile{position:relative}.tile .badge{position:absolute;top:6px;right:8px;min-width:26px;height:26px;border-radius:99px;background:#c8324a;color:#fff;display:grid;place-items:center;font-size:.95rem;padding:0 6px}
   .link{background:none;border:0;color:var(--muted);font:inherit;font-size:.88rem;text-decoration:underline;cursor:pointer}
   .toastbar{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:rgba(50,45,90,.92);color:#fff;padding:11px 18px;border-radius:99px;font-size:.95rem;z-index:9}
 
@@ -127,6 +128,7 @@ var APPS = [
   { key: "work", name: "업무분담", icon: "work/icon-192.png", noLogin: true },
   { key: "manito", name: "마니또이벤트", icon: "manito/icon-192.png", url: "https://script.google.com/macros/s/AKfycbw6B2_bcFxMihtJxKTYI0UZUL-Ere9dENf6fhN6M8t9Nwqy1pYhiEutyG5cTVw5R3Bd/exec" },
   { key: "purchase", name: "구매요구서", icon: "purchase/icon-192.png", url: "https://script.google.com/macros/s/AKfycbxSF8i9EIsGpvKJcoI26reqc4xjear6cHLUGRmIMwSFN7L0IYPItF4ZYBnG2OfoJt1mcw/exec" },
+  { key: "guidebook", name: "운영안내서", icon: "guidebook/icon-192.png", url: "https://script.google.com/macros/s/AKfycbxi_v_6Ynp1-RWfMnnG2Ylc898IzRIKtx8zm7HRfRNT23uVIs5Nd7CUgkIkdJfMXXMkUQ/exec" },
   // 원장님 일정표: 서버가 원장님·원감 코드에만 로그인을 내주고, 그때만 아이콘이 보여요
   { key: "director", name: "원장님 일정표", icon: "director/icon-192.png", only: true, url: "https://script.google.com/macros/s/AKfycbwN6wQFUPLODWWp-QF857Ytmmd7l1hTcTATdTE1dxRJXFnqMhmtci2WgzeIWhgPmqNU/exec" }
 ];
@@ -154,10 +156,20 @@ function render() {
 }
 // 앱 화면은 이 사이트 안에 있어서 누르면 바로 떠요. 구글 서버만 미리 깨워 둬요.
 function warm() {
-  ["duty", "leave", "cert", "manito", "purchase"].forEach(function (k) {
+  ["duty", "leave", "cert", "manito", "purchase", "guidebook"].forEach(function (k) {
     var a = APPS.filter(function (x) { return x.key === k; })[0];
     try { fetch(a.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ fn: "__ping", args: [] }) }).catch(function () {}); } catch (e) {}
   });
+}
+// 운영안내서: 내가 아직 덜 올린 것의 수를 빨간 숫자로 보여 줘요
+function guideBadge() {
+  var a = APPS.filter(function (x) { return x.key === "guidebook"; })[0];
+  if (!T.guidebook) return;
+  fetch(a.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ fn: "count", args: [T.guidebook] }) }).then(function (r) { return r.json(); }).then(function (j) {
+    var b = document.querySelector('[data-k="guidebook"]'), o = b && b.querySelector(".badge");
+    if (o) o.remove();
+    if (b && j.ok && j.result > 0) b.insertAdjacentHTML("beforeend", '<span class="badge" aria-label="올릴 것 ' + Number(j.result) + '개">' + Number(j.result) + "</span>");
+  }).catch(function () {});
 }
 function openApp(key) {
   var a = APPS.filter(function (x) { return x.key === key; })[0];
@@ -177,13 +189,13 @@ $("lf").onsubmit = function (ev) {
     rs.forEach(function (r, i) { if (r && r.ok) nt[LA[i].key] = r.token; else if (r && !msg) msg = r.error || ""; });
     var core = ["duty", "leave", "cert"].some(function (k) { return nt[k]; });
     if (!core) { er.textContent = /network/.test(msg) ? "연결이 안 돼요. 잠시 뒤 다시 해 주세요." : (msg || "코드가 맞지 않아요."); return; }
-    T = nt; save(); $("code").value = ""; render(); warm();
+    T = nt; save(); $("code").value = ""; render(); warm(); guideBadge();
   }).then(function () { b.disabled = false; b.textContent = "들어가기"; });
 };
 $("lo").onclick = function () { if (confirm("로그아웃할까요? 모든 앱에서 다시 코드를 넣어야 해요.")) { T = {}; save(); render(); } };
 render();
 warm();
-window.addEventListener("pageshow", function () { warm(); });
+window.addEventListener("pageshow", function () { warm(); guideBadge(); });
 </script>
 <!-- WINTER-START --><!-- 겨울 꾸밈 (2026-12-26). 되돌리기: WINTER-START 줄부터 WINTER-END 줄까지 지우면 돼요. -->
 <script>
