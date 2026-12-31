@@ -2,56 +2,94 @@
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>속도 확인</title>
 <style>
-body{margin:0;padding:20px 16px;font-family:"Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:#f1eefc;color:#2f2a55}
-main{max-width:420px;margin:0 auto}
-h1{font-size:1.3rem;margin:0 0 6px}
-p{margin:4px 0 14px;line-height:1.5}
-table{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden}
-td{padding:11px 12px;border-bottom:1px solid #eceaf8;font-size:.95rem}
-td:last-child{text-align:right;font-weight:700;white-space:nowrap}
-#done{margin-top:16px;padding:14px;border-radius:14px;background:#fff;font-weight:700;text-align:center}
+body{margin:0;padding:14px 12px;font-family:"Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:#f1eefc;color:#2f2a55}
+main{max-width:440px;margin:0 auto}
+h1{font-size:1.2rem;margin:0 0 4px}
+p{margin:4px 0 10px;line-height:1.45;font-size:.92rem}
+#done{margin:0 0 10px;padding:11px;border-radius:12px;background:#fff;font-weight:700;text-align:center}
+#warn{padding:10px 12px;border-radius:12px;background:#fff1cf}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;margin-bottom:10px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 6px;border-bottom:1px solid #eceaf8;font-size:.86rem;text-align:right;white-space:nowrap}
+th{background:#e4dffa;font-size:.8rem}
+th:first-child,td:first-child{text-align:left;padding-left:10px}
+td.mid{color:#a35a00;font-weight:700}
+td.slow{color:#c0202f;font-weight:700}
+.info td:last-child{font-weight:700}
+.note{font-size:.82rem}
 </style></head>
 <body><main>
 <h1>📱 은빛도담 속도 확인</h1>
-<p>30초쯤 그대로 두었다가, <b>"다 됐어요"</b>가 나오면 이 화면을 <b>캡처해서</b> 이슬 선생님께 보내 주세요.</p>
-<table id="t"></table>
+<p>만지지 말고 1분쯤 두었다가 <b>"다 됐어요"</b>가 나오면 <b>캡처해서</b> 이슬 선생님께 보내 주세요.</p>
 <div id="done">재는 중… ⏳</div>
+<p id="warn" hidden></p>
+<table><thead><tr><th>앱</th><th>화면</th><th>서버</th><th>자료</th></tr></thead><tbody id="t"></tbody></table>
+<table class="info"><tbody id="i"></tbody></table>
+<p class="note">화면: 앱 화면을 받는 시간 · 서버: 구글 서버가 대답하는 시간 · 자료: 내 자료를 불러오는 시간. 자료는 읽기만 하고 바꾸지 않아요.</p>
 </main>
 <script>
-var EXEC = {
-  "일당직표 서버": "https://script.google.com/macros/s/AKfycbyLwTOljK2JUnr6kCtCx1Vi-WOkoz2E-HG4BhuVwSmcsAPcwgqGjHGwe-2tc4jJdNPM0g/exec",
-  "연차달력 서버": "https://script.google.com/macros/s/AKfycbz7ZXxbS_XMkyUFAIKmiibvEItlnHrmnhFNDqQn0z8viSVJVs_iXw4QLy9mwAGa7Sfz/exec",
-  "이수증 서버": "https://script.google.com/macros/s/AKfycbwWplTIDGou6a_Qe9wM7oMIAAknPgLf-0GGtgKJj51bYrrOI44T8libt49dszLiE96q/exec"
-};
-function row(name) {
-  var tr = document.createElement("tr"), a = document.createElement("td"), b = document.createElement("td");
-  a.textContent = name; b.textContent = "…"; tr.appendChild(a); tr.appendChild(b); document.getElementById("t").appendChild(tr);
-  return function (v) { b.textContent = v; };
+var S = "https://script.google.com/macros/s/", E = "/exec";
+var CERT = S + "AKfycbwWplTIDGou6a_Qe9wM7oMIAAknPgLf-0GGtgKJj51bYrrOI44T8libt49dszLiE96q" + E;
+// k: 폴더, t: 로그인 열쇠 이름, fn: 앱을 열 때 자료를 부르는 이름(읽기만)
+var APPS = [
+  { n: "연차달력", k: "leave", t: "leave", fn: "getData", u: S + "AKfycbz7ZXxbS_XMkyUFAIKmiibvEItlnHrmnhFNDqQn0z8viSVJVs_iXw4QLy9mwAGa7Sfz" + E },
+  { n: "일당직표", k: "duty", t: "duty", fn: "getData", u: S + "AKfycbyLwTOljK2JUnr6kCtCx1Vi-WOkoz2E-HG4BhuVwSmcsAPcwgqGjHGwe-2tc4jJdNPM0g" + E },
+  { n: "이수증", k: "cert", t: "cert", fn: "boot", u: CERT },
+  { n: "의상신청", k: "costume", t: "cert", fn: "costumeBoot", u: CERT },
+  { n: "업무분담", k: "work", t: "cert", fn: "workBoot", u: CERT },
+  { n: "구매요구서", k: "purchase", t: "purchase", fn: "list", u: S + "AKfycbxSF8i9EIsGpvKJcoI26reqc4xjear6cHLUGRmIMwSFN7L0IYPItF4ZYBnG2OfoJt1mcw" + E },
+  { n: "운영안내서", k: "guidebook", t: "guidebook", fn: "boot", u: S + "AKfycbxi_v_6Ynp1-RWfMnnG2Ylc898IzRIKtx8zm7HRfRNT23uVIs5Nd7CUgkIkdJfMXXMkUQ" + E },
+  { n: "졸업선물 사진", k: "gradphoto", t: "gradphoto", fn: "boot", u: S + "AKfycbzD6EkJARBIr2iFzlHUx1BA0o0E9oMlkZJ6-1xIYlrzHh3547bQpzGWi0WxEvksVRwQ" + E },
+  { n: "원장님 일정표", k: "director", t: "director", fn: "load", only: true, u: S + "AKfycbwN6wQFUPLODWWp-QF857Ytmmd7l1hTcTATdTE1dxRJXFnqMhmtci2WgzeIWhgPmqNU" + E }
+];
+var T = {};
+try { T = JSON.parse(localStorage.getItem("eunbit.tokens") || "{}") || {}; } catch (e) {}
+var inn = Object.keys(T).some(function (k) { return T[k]; });
+// 원장님 일정표는 볼 수 있는 분(또는 로그인 전)에게만 칸을 보여요
+APPS = APPS.filter(function (a) { return !a.only || T[a.t]; });
+
+function $(id) { return document.getElementById(id); }
+function row(body, cells) {
+  var tr = document.createElement("tr"), tds = cells.map(function (c) { var d = document.createElement("td"); d.textContent = c; tr.appendChild(d); return d; });
+  $(body).appendChild(tr); return tds;
 }
-function sec(ms) { return (ms / 1000).toFixed(1) + "초"; }
-function timed(name, run) {
-  var set = row(name), t = performance.now();
-  var limit = new Promise(function (_, no) { setTimeout(function () { no(new Error("20초 넘음")); }, 20000); });
-  return Promise.race([run(), limit]).then(function () { set(sec(performance.now() - t)); }, function (e) { set("실패(" + String(e && e.message || e).slice(0, 20) + ")"); });
+function timed(td, run) {
+  td.textContent = "…";
+  var t = performance.now(), h;
+  var limit = new Promise(function (_, no) { h = setTimeout(function () { no(new Error("20초↑")); }, 20000); });
+  return Promise.race([run(), limit]).then(function () {
+    var s = (performance.now() - t) / 1000;
+    td.textContent = s.toFixed(1) + "초"; td.className = s >= 5 ? "slow" : s >= 3 ? "mid" : "";
+  }, function (e) { td.textContent = /20초/.test(e && e.message) ? "20초↑" : "실패"; td.className = "slow"; }).then(function () { clearTimeout(h); });
 }
-function get(u) { return function () { return fetch(u + (u.indexOf("?") < 0 ? "?" : "&") + "x=" + Math.random(), { cache: "no-store" }).then(function (r) { return r.text(); }); }; }
-function ping(u) { return function () { return fetch(u, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ fn: "__ping", args: [] }) }).then(function (r) { return r.text(); }); }; }
-function frames() {
-  var set = row("화면 움직임(초당)"), n = 0, t0 = performance.now();
+function page(u) { return fetch(u + "?x=" + Math.random(), { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("x"); return r.text(); }); }
+function rpc(u, fn, args) {
+  return fetch(u, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ fn: fn, args: args }) })
+    .then(function (r) { return r.json(); }).then(function (j) { if (!j.ok) throw new Error("x"); });
+}
+function frames(td) {
+  var n = 0, t0 = performance.now(), end = false;
   return new Promise(function (ok) {
-    (function f() { n++; if (performance.now() - t0 < 2000) requestAnimationFrame(f); else { set(Math.round(n / 2) + "번"); ok(); } })();
-    setTimeout(ok, 4000);
+    (function f() { if (end) return; n++; if (performance.now() - t0 < 2000) requestAnimationFrame(f); else { td.textContent = "초당 " + Math.round(n / 2) + "번"; end = true; ok(); } })();
+    setTimeout(function () { if (!end) { end = true; td.textContent = "못 잼"; ok(); } }, 4000);
   });
 }
-var ua = navigator.userAgent;
-var ios = (ua.match(/OS (\d+[_\d]*) like Mac/) || [])[1];
-row("휴대폰")(ios ? "아이폰 iOS " + ios.replace(/_/g, ".") : (/Android/.test(ua) ? "안드로이드" : "기타"));
-row("연 곳")(/KAKAOTALK/i.test(ua) ? "카카오톡 안" : /CriOS/.test(ua) ? "크롬" : /NAVER/.test(ua) ? "네이버앱" : (navigator.standalone || matchMedia("(display-mode: standalone)").matches) ? "홈 화면 아이콘" : /Safari/.test(ua) ? "사파리/기본" : "기타");
-frames()
-  .then(function () { return timed("첫 화면 받기", get("./index.html")); })
-  .then(function () { return timed("연차 화면 받기", get("./leave/app.html")); })
-  .then(function () { return timed("글씨체 목록", get("https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum")); })
-  .then(function () { return Object.keys(EXEC).reduce(function (p, k) { return p.then(function () { return timed(k + " 1번째", ping(EXEC[k])); }).then(function () { return timed(k + " 2번째", ping(EXEC[k])); }); }, Promise.resolve()); })
-  .then(function () { document.getElementById("done").textContent = "✅ 다 됐어요! 이 화면을 캡처해 주세요"; });
+var ua = navigator.userAgent, ios = (ua.match(/OS (\d+[_\d]*) like Mac/) || [])[1], net = navigator.connection || {};
+var rows = [{ td: row("t", ["홈 화면", "", "–", "–"]), a: null }].concat(APPS.map(function (a) { return { td: row("t", [a.n, "", "", ""]), a: a }; }));
+row("i", ["휴대폰", ios ? "아이폰 " + ios.replace(/_/g, ".") : /Android/.test(ua) ? "안드로이드" : "컴퓨터/기타"]);
+row("i", ["연 곳", /KAKAOTALK/i.test(ua) ? "카카오톡 안" : /NAVER/.test(ua) ? "네이버앱" : (navigator.standalone || matchMedia("(display-mode: standalone)").matches) ? "홈 화면 아이콘" : /SamsungBrowser/.test(ua) ? "삼성 인터넷" : /CriOS|Chrome/.test(ua) ? "크롬" : /Safari/.test(ua) ? "사파리" : "기타"]);
+row("i", ["인터넷", net.type === "wifi" ? "와이파이" : net.type === "cellular" ? "데이터" : "알 수 없음"]);
+row("i", ["잰 시각", new Date().toLocaleString("ko-KR", { month: "long", day: "numeric", hour: "numeric", minute: "2-digit" })]);
+var fr = row("i", ["화면 움직임", "…"])[1];
+if (!inn) { $("warn").hidden = false; $("warn").textContent = "로그인이 안 되어 있어 '자료' 칸은 잴 수 없어요. 평소 쓰는 은빛도담에서 로그인한 뒤, 같은 인터넷 앱으로 이 주소를 다시 열어 주세요."; }
+
+rows.reduce(function (p, r) {
+  return p.then(function () { return timed(r.td[1], function () { return page(r.a ? "./" + r.a.k + "/app.html" : "./index.html"); }); })
+    .then(function () { if (r.a) return timed(r.td[2], function () { return rpc(r.a.u, "__ping", []); }); })
+    .then(function () {
+      if (!r.a) return;
+      if (!T[r.a.t]) { r.td[3].textContent = "로그인 전"; return; }
+      return timed(r.td[3], function () { return rpc(r.a.u, r.a.fn, [T[r.a.t]]); });
+    });
+}, frames(fr)).then(function () { $("done").textContent = "✅ 다 됐어요! 이 화면을 캡처해 주세요"; });
 </script>
 </body></html>
