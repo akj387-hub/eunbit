@@ -292,12 +292,12 @@ function pageHtml(d, items, photos, guide) {
   function t(s, st) { return "<div" + (st ? ' style="' + st + '"' : "") + ">" + (guide ? s : esc(s)) + "</div>"; }
   H(0, 0, W); H(13.51, 0, W); H(21.03, 96.43, 135.03); H(21.03, 141.62, W); H(33.54, 0, W); H(52.9, 0, 135.03); for (i = 5; i < ys.length; i++) H(ys[i], 0, W); H(ye, 0, W);
   V(0, 0, ye); V(W, 0, ye); [96.43, 115.73, 135.03, 141.62, 158.24].forEach(function (x) { V(x, 13.51, 33.54); }); V(135.03, 33.54, yp); col.slice(1, 8).forEach(function (x, n) { if (n !== 5) V(x, ys[5], yp); }); V(83.45, yp, ye);
-  box(0, 0, W, 13.51, "<div>품위 및 물품구매 요구 검수조서</div>", "", "font-size:24pt;line-height:1.2");
-  box(0, 13.51, 96.43, 20.03, "<div>내부품위 물품구매요구서</div>", "b", "font-size:16pt;line-height:1.2");
+  box(0, 0, W, 13.51, "<div>품의 및 물품구매 요구 검수조서</div>", "", "font-size:24pt;line-height:1.2");
+  box(0, 13.51, 96.43, 20.03, "<div>내부품의 물품구매요구서</div>", "b", "font-size:16pt;line-height:1.2");
   [[96.43, 19.3, "담당"], [115.73, 19.3, "원감"], [141.62, 16.62, "담당"], [158.24, 16.62, "원장"]].forEach(function (a) { box(a[0], 13.51, a[1], 7.52, "<div>" + a[2] + "</div>", "b"); });
   box(135.03, 13.51, 6.59, 20.03, "<div>검<br>수</div>", "b", "padding:0");
   var g = function (s) { return '<span style="' + blue + '">' + s + "</span>"; };
-  box(0, 33.54, 135.03, 19.36, "<div>● 제목 : " + (guide ? g("요리활동, 놀이자료, 00반 물품 등등") : esc(d.title)) + "</div><div>● 내용 : 상기와 같은 목적으로 아래 물품을 구매하고자 하오니 검토하여 주시기 바랍니다.</div><div>● 품위일, 결재일 : " + (guide ? g("24.03.19(신청날짜)") : esc(d.date)) + "</div>", "b l s");
+  box(0, 33.54, 135.03, 19.36, "<div>● 제목 : " + (guide ? g("요리활동, 놀이자료, 00반 물품 등등") : esc(d.title)) + "</div><div>● 내용 : 상기와 같은 목적으로 아래 물품을 구매하고자 하오니 검토하여 주시기 바랍니다.</div><div>● 품의일, 결재일 : " + (guide ? g("24.03.19(신청날짜)") : esc(d.date)) + "</div>", "b l s");
   box(135.03, 33.54, 39.84, 27.2, "<div>● 검수일 : " + (guide ? g("주문한 물건이 마지막에 도착한 날짜 작성.") : esc(d.checkDate)) + "</div><div>● 검수자 : " + (guide ? "" : esc(d.checker)) + "</div>", "l top", "text-align:justify");
   box(0, 52.9, 135.03, 7.84, "<div>예 상 금 액</div>", "b");
   ["물품명", "단위/색상", "수량", "단위<br>단가", "금액", "용도 및 사용처", "검수확인", "비고"].forEach(function (s, n) { box(col[n], ys[5], col[n + 1] - col[n], ys[6] - ys[5], "<div>" + s + "</div>", "b"); });
