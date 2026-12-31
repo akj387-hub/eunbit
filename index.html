@@ -90,6 +90,8 @@ h1{background:linear-gradient(90deg,#1f5490,#3f45a0);-webkit-background-clip:tex
 .tile span{font-size:.92rem;word-break:keep-all}
 .btn{background:linear-gradient(90deg,#3f86c4,#4a6fc0)}
 footer{margin-top:auto;align-self:center;padding:7px 16px;border-radius:18px;background:rgba(255,255,255,.8)}
+.fab{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom) + 70px);z-index:5;width:48px;height:48px;padding:5px;border-radius:50%;background:rgba(255,255,255,.9);border:1.5px solid #fff;box-shadow:var(--shadow);cursor:pointer}
+.fab img{display:block;width:100%;height:100%;border-radius:50%}
 .music{position:fixed;top:calc(env(safe-area-inset-top) + 12px);right:12px;z-index:5;font-family:var(--f-title);font-size:.95rem;color:#fff;background:#2f78b4;border:1.5px solid rgba(255,255,255,.6);border-radius:99px;padding:8px 14px;cursor:pointer}
 .music[aria-pressed="true"]{background:#3f45a0}
 </style>
@@ -117,6 +119,7 @@ footer{margin-top:auto;align-self:center;padding:7px 16px;border-radius:18px;bac
   <nav class="grid" id="grid" aria-label="바로가기"></nav>
   <footer><span id="hint">아이콘을 눌러 들어가요</span><button class="link" id="lo" hidden>다른 사람으로 로그인</button></footer>
   </main>
+<button class="fab" id="fab" type="button" aria-label="숨긴 앱: 마니또이벤트" title="숨긴 앱: 마니또이벤트" onclick="openApp('manito')" hidden><img src="manito/icon-192.png" alt=""></button>
 <div class="toastbar" id="toast" hidden></div>
 <script>
 // 앱 주소 (일당직표·연차달력·교육·이수증)
@@ -126,7 +129,8 @@ var APPS = [
   { key: "cert",  name: "이수증올리기", icon: "cert/icon-192.png",  url: "https://script.google.com/macros/s/AKfycbwWplTIDGou6a_Qe9wM7oMIAAknPgLf-0GGtgKJj51bYrrOI44T8libt49dszLiE96q/exec" },
   { key: "costume", name: "의상신청", icon: "costume/icon-192.png", noLogin: true },
   { key: "work", name: "업무분담", icon: "work/icon-192.png", noLogin: true },
-  { key: "manito", name: "마니또이벤트", icon: "manito/icon-192.png", url: "https://script.google.com/macros/s/AKfycbw6B2_bcFxMihtJxKTYI0UZUL-Ere9dENf6fhN6M8t9Nwqy1pYhiEutyG5cTVw5R3Bd/exec" },
+  // 마니또이벤트는 행사 때까지 숨김 (2027-01-01). 관리자(이슬)에게만 오른쪽 아래 작은 동그라미로 보여요. 다시 모두에게 보이려면 hide: true 를 지워요.
+  { key: "manito", hide: true, name: "마니또이벤트", icon: "manito/icon-192.png", url: "https://script.google.com/macros/s/AKfycbw6B2_bcFxMihtJxKTYI0UZUL-Ere9dENf6fhN6M8t9Nwqy1pYhiEutyG5cTVw5R3Bd/exec" },
   { key: "purchase", name: "구매요구서", icon: "purchase/icon-192.png", url: "https://script.google.com/macros/s/AKfycbxSF8i9EIsGpvKJcoI26reqc4xjear6cHLUGRmIMwSFN7L0IYPItF4ZYBnG2OfoJt1mcw/exec" },
   { key: "guidebook", name: "운영안내서", icon: "guidebook/icon-192.png", url: "https://script.google.com/macros/s/AKfycbxi_v_6Ynp1-RWfMnnG2Ylc898IzRIKtx8zm7HRfRNT23uVIs5Nd7CUgkIkdJfMXXMkUQ/exec" },
   // 원장님 일정표: 서버가 원장님·원감 코드에만 로그인을 내주고, 그때만 아이콘이 보여요
@@ -144,7 +148,7 @@ function call(app, params) {
 }
 function loggedIn() { return APPS.some(function (a) { return T[a.key]; }); }
 function render() {
-  $("grid").innerHTML = APPS.filter(function (a) { return !a.only || T[a.key]; }).map(function (a) {
+  $("grid").innerHTML = APPS.filter(function (a) { return !a.hide && (!a.only || T[a.key]); }).map(function (a) {
     return '<button class="tile" data-k="' + a.key + '"><img src="' + a.icon + '" alt=""><span>' + a.name + '</span>' + '</button>';
   }).join("");
   Array.prototype.forEach.call(document.querySelectorAll("button.tile"), function (b) { b.onclick = function () { openApp(b.getAttribute("data-k")); }; });
@@ -153,10 +157,26 @@ function render() {
   $("grid").hidden = !inn;
   $("lo").hidden = !inn;
   $("hint").textContent = inn ? "아이콘을 눌러 들어가요" : "";
+  secretFab();
+}
+// 숨긴 앱(마니또): 서버가 관리자라고 알려 준 사람에게만 동그라미 버튼을 보여요
+function secretFab() {
+  var f = $("fab"), t = T.manito, a = APPS.filter(function (x) { return x.key === "manito"; })[0];
+  if (!a.hide || !t) { f.hidden = true; return; }
+  var c = null;
+  try { c = JSON.parse(localStorage.getItem("eunbit.boss") || "null"); } catch (e) {}
+  if (c && c.t === t) { f.hidden = !c.m; return; }
+  f.hidden = true;
+  fetch(a.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ fn: "getData", args: [t] }) }).then(function (r) { return r.json(); }).then(function (j) {
+    if (!j.ok || T.manito !== t) return;
+    var m = !!j.result.me.manager;
+    try { localStorage.setItem("eunbit.boss", JSON.stringify({ t: t, m: m })); } catch (e) {}
+    f.hidden = !m;
+  }).catch(function () {});
 }
 // 앱 화면은 이 사이트 안에 있어서 누르면 바로 떠요. 구글 서버만 미리 깨워 둬요.
 function warm() {
-  ["duty", "leave", "cert", "manito", "purchase", "guidebook"].forEach(function (k) {
+  ["duty", "leave", "cert", "purchase", "guidebook"].forEach(function (k) {
     var a = APPS.filter(function (x) { return x.key === k; })[0];
     try { fetch(a.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ fn: "__ping", args: [] }) }).catch(function () {}); } catch (e) {}
   });
