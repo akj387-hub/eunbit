@@ -52,6 +52,9 @@ input[type=text],input[type=password],input[type=date],input[type=number],select
 .sheet{background:var(--paper);border-radius:14px;border:1px solid var(--line);overflow:hidden}
 .sheet .it{border:0;border-bottom:1px solid var(--line);border-radius:0;display:grid;grid-template-columns:28px 46px minmax(0,1fr) auto;gap:10px;align-items:center}.sheet .it:last-child{border-bottom:0}
 .ck{width:25px;height:25px;border:2px solid var(--accent);border-radius:7px;display:grid;place-items:center;color:#fff;font-weight:700}.ck.on{background:var(--accent)}
+.cell{display:grid;grid-template-rows:1fr auto;min-width:0}.cell .it{border-bottom-left-radius:0;border-bottom-right-radius:0}
+.tools{display:grid;grid-template-columns:1fr 1fr;background:var(--paper);border:1px solid var(--line);border-top:0;border-radius:0 0 14px 14px;overflow:hidden}
+.tools button{border:0;background:none;min-height:44px;font-family:var(--f-t);color:var(--dk)}.tools .bad{color:var(--bad);border-left:1px solid var(--line)}
 .fold{border-top-left-radius:0!important;position:relative;margin-top:13px}
 .fold::before{content:"";position:absolute;left:-1px;top:-12px;width:78px;height:12px;border-radius:9px 9px 0 0;background:var(--accent)}
 .dlg{position:fixed;inset:0;background:rgba(25,30,40,.5);z-index:40;overflow:auto;padding:18px;display:grid;place-items:center}
@@ -63,6 +66,9 @@ input[type=text],input[type=password],input[type=date],input[type=number],select
 .fl{display:grid;gap:8px;margin:0;padding:0;list-style:none}
 .fl li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:8px 10px}
 .fl .n{overflow-wrap:anywhere;word-break:normal}.pic{width:64px;height:64px;border-radius:8px;object-fit:cover;background:var(--soft);display:grid;place-items:center;font:400 .85rem var(--f-t);color:var(--dk)}
+.ex{margin:0;display:grid;gap:6px}.ex figcaption{font-family:var(--f-t);color:var(--dk)}.ex div{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:#fff;min-height:70px}.ex img{display:block;width:100%}
+@media(max-width:560px){.ex img.wide{width:680px;max-width:none}}
+.pickfile{position:relative;display:grid;place-items:center;font-size:.94rem}.pickfile input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 label{display:grid;gap:4px;font-size:.9rem;color:var(--muted)}label input,label select,label textarea{font-size:1rem;color:var(--ink)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 fieldset{border:0;margin:0;padding:0}legend{font-size:.9rem;color:var(--muted);padding:0 0 4px}
@@ -80,7 +86,7 @@ var API_URL = "https://script.google.com/macros/s/AKfycbxi_v_6Ynp1-RWfMnnG2Ylc89
 var DESIGN = 1; // 1 서류함+칸 채우기(이슬 선택) · 2 나이별 칸 · 3 확인표 · 4 사진 칸 채우기 · 5 선생님별
 var KIND = { photo: "사진", hwp: "한글 파일", doc: "파일" };
 var ACCEPT = { photo: "image/*,.heic,.heif", hwp: ".hwp,.hwpx", doc: ".hwp,.hwpx,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.zip" };
-var S = { token: tokAll()[AK] || "", d: null, open: null, only: "전체", busy: "", failed: [], th: {} };
+var S = { token: tokAll()[AK] || "", d: null, open: null, only: "전체", busy: "", failed: [], th: {}, ex: {} };
 var $app = $("app"), $pop = $("pop");
 function $(id) { return document.getElementById(id); }
 function all(q, f) { [].forEach.call(document.querySelectorAll(q), f); }
@@ -134,7 +140,7 @@ function groupBy(list, key) {
   return o;
 }
 function st(i) { return '<span class="st ' + (done(i) ? "ok" : "no") + '">' + (done(i) ? "다 됨 " + i.files.length : i.files.length + "/" + i.min) + (i.kind === "photo" ? "장" : "개") + "</span>"; }
-function it(i, h) { return '<button class="it' + (DESIGN === 1 ? " fold" : "") + '" data-i="' + esc(i.id) + '">' + h + "</button>"; }
+function it(i, h) { return (S.d.me.admin ? '<div class="cell">' : "") + '<button class="it' + (DESIGN === 1 ? " fold" : "") + '" data-i="' + esc(i.id) + '">' + h + "</button>" + (S.d.me.admin ? '<div class="tools"><button data-ed="' + esc(i.id) + '" aria-label="' + esc(full(i)) + ' 고치기">고치기</button><button class="bad" data-hd="' + esc(i.id) + '" aria-label="' + esc(full(i)) + ' 삭제">삭제</button></div></div>' : ""); }
 function meta(i) { return '<span class="muted">' + esc(who(i)) + " · " + KIND[i.kind] + "</span>"; }
 var nm = function (i) { return '<span class="nm">' + esc(i.title) + "</span>"; }, age = function (i) { return '<span class="age">' + esc(i.age) + "</span>"; };
 function dots(i) { var h = ""; for (var n = 0; n < Math.min(i.min, 12); n++) h += '<i class="' + (n < i.files.length ? "on" : "") + '"></i>'; return '<span class="dots" aria-hidden="true">' + h + "</span>"; }
@@ -160,6 +166,7 @@ function render() {
     (list.length ? board(list) : '<p class="card muted">여기에 해당하는 칸이 없어요.</p>') + "</main>";
   all("#app [data-i]", function (b) { b.onclick = function () { openItem(b.getAttribute("data-i")); }; });
   all("[data-t]", function (b) { b.onclick = function () { S.only = b.getAttribute("data-t"); render(); }; });
+  [["data-ed", edit], ["data-hd", hide]].forEach(function (k) { all("[" + k[0] + "]", function (b) { b.onclick = function () { if (S.busy) return; pick(b.getAttribute(k[0]), k[1]); }; }); });
   if (d.me.admin) { $("add").onclick = function () { edit(null); }; $("tell").onclick = tell; }
 }
 
@@ -167,27 +174,51 @@ function render() {
 function cur() { return S.d.items.filter(function (i) { return i.id === S.open; })[0]; }
 function close() { if (S.busy) return toast("끝날 때까지 잠시만 기다려 주세요"); S.open = null; S.failed = []; $pop.innerHTML = ""; }
 function openItem(id) {
-  S.open = id; S.failed = []; drawItem(); pics();
+  S.open = id; S.failed = []; drawItem(); pics(); sample();
 }
 function pics() {
   var i = cur(); if (!i || i.kind !== "photo" || i.files.every(function (f) { return S.th[f.id]; })) return;
   call("thumbs", i.id).then(function (r) { for (var k in r) S.th[k] = r[k]; if (S.open === i.id) drawItem(); }).catch(function () {});
 }
+// 예시 사진: 한 번 받은 것은 다시 받지 않아요
+function sample() {
+  var i = cur(); if (!i || !i.ex || S.ex[i.ex]) return;
+  call("example", i.id).then(function (r) { S.ex[r.ex] = r.src; if (S.open === i.id) showEx(); }).catch(function () { var c = $("exc"); if (c && S.open === i.id) c.textContent = "예시 사진을 불러오지 못했어요"; });
+}
+function showEx() {
+  var i = cur(), f = $("exb"); if (!f || !S.ex[i.ex]) return;
+  var m = new Image(); m.alt = i.title + " 예시 사진"; m.onload = function () { if (m.naturalWidth > m.naturalHeight * 2) m.className = "wide"; }; m.src = S.ex[i.ex]; f.innerHTML = ""; f.appendChild(m); $("exc").textContent = "예시";
+}
+// 고른 사진 1~4장을 작은 예시 한 장으로 만들어요 (올리는 원본과는 달라요)
+function makeEx(list) {
+  return Promise.all(list.slice(0, 4).map(function (f) { return new Promise(function (o, x) { var m = new Image(); m.onload = function () { o(m); }; m.onerror = function () { x(new Error("이 사진은 열 수 없어요. JPG 사진으로 골라 주세요.")); }; m.src = URL.createObjectURL(f); }); })).then(function (ms) {
+    var c = document.createElement("canvas"), g = c.getContext("2d"), n = ms.length, k;
+    if (n === 1) { k = Math.min(1, 1400 / Math.max(ms[0].naturalWidth, ms[0].naturalHeight)); c.width = Math.round(ms[0].naturalWidth * k); c.height = Math.round(ms[0].naturalHeight * k); } else { c.width = n * 380 - 12; c.height = 300; }
+    g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+    ms.forEach(function (m, j) {
+      var w = n === 1 ? c.width : 368, h = c.height, s = Math.max(w / m.naturalWidth, h / m.naturalHeight), sw = w / s, sh = h / s;
+      g.drawImage(m, (m.naturalWidth - sw) / 2, (m.naturalHeight - sh) / 2, sw, sh, j * 380, 0, w, h); URL.revokeObjectURL(m.src);
+    });
+    return c.toDataURL("image/jpeg", .85).split(",")[1];
+  });
+}
+function putEx(i, b64) { return call("setExample", [i.id], b64).then(function (id) { i.ex = id; if (id) S.ex[id] = "data:image/jpeg;base64," + b64; busy(""); toast(id ? "예시 사진을 넣었어요" : "예시 사진을 뺐어요"); }); }
 function drawItem() {
   var i = cur(), a = S.d.me.admin, b = S.busy ? " disabled" : "";
   if (!i) { $pop.innerHTML = ""; return; }
   $pop.innerHTML = '<div class="dlg" id="dl"><div class="card" role="dialog" aria-modal="true" aria-label="' + esc(full(i)) + '"><div class="row sp"><div><span class="age">' + esc(i.age) + "</span><h2>" + esc(i.title) + '</h2></div><button class="btn line sm" id="x">닫기</button></div>' +
     '<p class="muted">담당: ' + esc(who(i)) + (i.due ? " · " + day(i.due) + "까지 (" + dday(i.due) + ")" : "") + " · " + i.min + (i.kind === "photo" ? "장" : "개") + " 이상</p>" +
-    (i.note ? '<p class="note">' + esc(i.note) + "</p>" : "") +
+    (i.ex ? '<figure class="ex"><figcaption id="exc">예시 사진 불러오는 중…</figcaption>' + (i.note ? '<p class="note">' + esc(i.note) + "</p>" : "") + '<div id="exb"></div></figure>' : i.note ? '<p class="note">' + esc(i.note) + "</p>" : "") +
     (S.busy ? '<p class="note" role="status">' + esc(S.busy) + "</p>" :
       '<div class="drop" id="drop"><b>' + KIND[i.kind] + (i.kind === "photo" ? " 고르기" : " 올리기") + '</b><span class="muted">' + (i.kind === "photo" ? "여러 장을 한 번에 고를 수 있어요" : "눌러서 고르거나 여기로 끌어 놓으세요") + '</span><input type="file" id="file" multiple accept="' + ACCEPT[i.kind] + '" aria-label="올릴 파일 고르기"></div>') +
     (S.failed.length ? '<p class="note">못 올린 파일이 있어요. 다시 골라 주세요.\n' + S.failed.map(esc).join("\n") + "</p>" : "") +
     '<div class="row sp"><h3>올라온 것 ' + i.files.length + (i.kind === "photo" ? "장" : "개") + (done(i) ? "" : " · " + (i.min - i.files.length) + (i.kind === "photo" ? "장" : "개") + " 더 필요해요") + "</h3>" + (i.files.length > 1 ? '<button class="btn sm" id="zip"' + b + ">모두 내려받기</button>" : "") + "</div>" +
     '<ul class="fl">' + i.files.map(function (f) {
       return "<li>" + (S.th[f.id] ? '<img class="pic" alt="" src="' + esc(S.th[f.id]) + '">' : '<span class="pic">' + esc((f.name.match(/\.(\w+)$/) || ["", "파일"])[1]) + "</span>") +
-        '<div class="n">' + esc(f.name) + '<br><span class="muted">' + esc(f.by) + " · " + esc(f.at.slice(5, 16)) + " · " + size(f.size) + '</span></div><div class="row"><button class="btn line sm" data-get="' + esc(f.id) + '"' + b + ">내려받기</button>" + (f.can ? '<button class="btn line sm bad" data-del="' + esc(f.id) + '"' + b + ">지우기</button>" : "") + "</div></li>";
+        '<div class="n">' + esc(f.name) + '<br><span class="muted">' + esc(f.by) + " · " + esc(f.at.slice(5, 16)) + " · " + size(f.size) + '</span></div><div class="row"><button class="btn line sm" data-get="' + esc(f.id) + '"' + b + ">내려받기</button>" + (f.can ? '<button class="btn line sm bad" data-del="' + esc(f.id) + '"' + b + ">삭제</button>" : "") + "</div></li>";
     }).join("") + "</ul>" +
-    (a ? '<div class="row"><button class="btn line sm" id="ed"' + b + '>이 칸 고치기</button><button class="btn line sm bad" id="hd"' + b + ">이 칸 없애기</button></div>" : "") + "</div></div>";
+    (a ? '<div class="row"><button class="btn line sm" id="ed"' + b + '>이 칸 고치기</button><label class="btn line sm pickfile">예시 사진 ' + (i.ex ? "바꾸기" : "넣기") + '<input type="file" id="exf" accept="image/*" multiple' + b + ' aria-label="예시 사진 고르기 (4장까지)"></label>' + (i.ex ? '<button class="btn line sm bad" id="exd"' + b + ">예시 빼기</button>" : "") + '<button class="btn line sm bad" id="hd"' + b + ">이 칸 삭제</button></div>" : "") + "</div></div>";
+  showEx();
   $("x").onclick = close; $("dl").onclick = function (e) { if (e.target === this) close(); };
   if ($("file")) {
     $("file").onchange = function () { send(i, [].slice.call(this.files)); };
@@ -197,13 +228,19 @@ function drawItem() {
   all("[data-get]", function (x) { x.onclick = function () { busy("내려받는 중…"); call("download", x.getAttribute("data-get")).then(function (r) { saveAs(new Blob([bytes(r.b64)], { type: r.type }), r.name); busy(""); }).catch(fail); }; });
   all("[data-del]", function (x) { x.onclick = function () {
     var f = i.files.filter(function (y) { return y.id === x.getAttribute("data-del"); })[0];
-    if (!confirm("'" + f.name + "' 파일을 지울까요?")) return;
-    busy("지우는 중…"); call("removeFile", f.id).then(function () { i.files.splice(i.files.indexOf(f), 1); render(); busy(""); toast("지웠어요"); }).catch(fail);
+    if (!confirm("'" + f.name + "' 파일을 삭제할까요?")) return;
+    busy("삭제하는 중…"); call("removeFile", f.id).then(function () { i.files.splice(i.files.indexOf(f), 1); render(); busy(""); toast("삭제했어요"); }).catch(fail);
   }; });
-  if (a) { $("ed").onclick = function () { edit(i); }; $("hd").onclick = function () {
-    if (!confirm("'" + full(i) + "' 칸을 없앨까요?" + (i.files.length ? " 올라온 파일 " + i.files.length + "개는 앱에서 안 보이고 구글 드라이브에만 남아요." : ""))) return;
-    busy("없애는 중…"); call("hideItem", i.id).then(function () { S.busy = ""; close(); load(true); toast("없앴어요"); }).catch(fail);
-  }; }
+  if (a) {
+    $("exf").onchange = function () { var l = [].slice.call(this.files); if (!l.length) return; busy("예시 사진 넣는 중…"); makeEx(l).then(function (b64) { return putEx(i, b64); }).catch(fail); };
+    if ($("exd")) $("exd").onclick = function () { if (!confirm("예시 사진을 뺄까요?")) return; busy("예시 빼는 중…"); putEx(i, "").catch(fail); };
+    $("ed").onclick = function () { edit(i); }; $("hd").onclick = function () { hide(i); }; }
+}
+function pick(id, fn) { fn(S.d.items.filter(function (i) { return i.id === id; })[0]); }
+function hide(i) {
+  if (!confirm("'" + full(i) + "' 칸을 삭제할까요?" + (i.files.length ? " 올라온 파일 " + i.files.length + "개는 앱에서 안 보이고 구글 드라이브에만 남아요." : ""))) return;
+  busy("삭제하는 중…"); toast("삭제하는 중…");
+  call("hideItem", i.id).then(function () { S.busy = ""; close(); load(true); toast("삭제했어요"); }).catch(fail);
 }
 function busy(t) { S.busy = t; if (S.open) drawItem(); }
 function fail(e) { if (S.token) busy(""); else S.busy = ""; toast(msg(e)); }
