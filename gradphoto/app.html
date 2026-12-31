@@ -186,7 +186,7 @@ function render() {
 function byId(id) { return S.d.items.filter(function (c) { return c.id === id; })[0]; }
 
 /* ---------- 업체 사진 기준 ---------- */
-function guideBox() { return S.d.guide ? '<figure class="guide"><figcaption>꼭 이 기준에 맞는 사진으로 올려 주세요</figcaption><div class="gx" id="gx"><span class="muted">기준 사진 불러오는 중…</span></div></figure>' : ""; }
+function guideBox() { return S.d.guide ? '<figure class="guide"><figcaption>꼭 이 기준에 맞는 사진으로 올려 주세요. 예쁘게 웃는 사진이면 좋아요</figcaption><div class="gx" id="gx"><span class="muted">기준 사진 불러오는 중…</span></div></figure>' : ""; }
 function showGuide() {
   if (!$("gx")) return;
   if (S.guide) { $("gx").innerHTML = '<img alt="적합한 사진: 얼굴이 선명하고 머리 주변에 여백이 충분한 사진. 부적합한 사진: 흔들린 사진, 얼굴이 선명하지 않은 사진, 얼굴이 잘린 사진, 너무 멀리 찍은 사진, 어두운 사진">'; $("gx").firstChild.src = S.guide; return; }
@@ -194,7 +194,7 @@ function showGuide() {
   call("guide").then(function (r) { S.guide = r.src; showGuide.on = 0; showGuide(); }).catch(function () { showGuide.on = 0; if ($("gx")) $("gx").textContent = "기준 사진을 불러오지 못했어요"; });
 }
 function guideOnly() {
-  $pop.innerHTML = '<div class="dlg"><div class="card"><div class="row sp"><h2>사진 기준</h2><button class="btn line sm" id="cx">닫기</button></div>' + (guideBox() || '<p class="note">기준 사진이 아직 없어요.</p>') + "<p>얼굴이 선명하고, 머리 주변에 여백이 충분한 사진이 좋아요. 야외에서 찍은 사진일수록 예쁘게 나와요.</p>" +
+  $pop.innerHTML = '<div class="dlg"><div class="card"><div class="row sp"><h2>사진 기준</h2><button class="btn line sm" id="cx">닫기</button></div>' + (guideBox() || '<p class="note">기준 사진이 아직 없어요.</p>') + "<p>얼굴이 선명하고 예쁘게 웃는 사진, 머리 주변에 여백이 충분한 사진이 좋아요. 야외에서 찍은 사진일수록 예쁘게 나와요.</p>" +
     (S.d.me.admin ? '<label class="btn line sm pickfile">기준 사진 바꾸기<input type="file" id="gf" accept="image/jpeg" aria-label="기준 사진 고르기"></label>' : "") + "</div></div>";
   $("cx").onclick = function () { $pop.innerHTML = ""; }; showGuide();
   if ($("gf")) $("gf").onchange = function () { var f = this.files[0]; if (!f) return; if (f.size > 2.9e6) return toast("3MB보다 작은 사진으로 골라 주세요"); toast("넣는 중…"); read(f).then(function (b) { return call("setGuide", b).then(function (id) { S.d.guide = id; S.guide = "data:image/jpeg;base64," + b; guideOnly(); toast("바꿨어요"); }); }).catch(function (e) { toast(msg(e)); }); };
@@ -404,7 +404,7 @@ function tellText() {
   var L = S.d.items.filter(function (c) { return !done(c); }), due = L.length && L[0].due;
   if (!L.length) return "";
   return "[졸업선물 사진 올리기]\n은빛도담 앱 → '졸업선물 사진'에 " + (due ? day(due) + "까지 " : "") + "올려 주세요.\n\n" + L.map(function (c) { return "▶ " + c.name + (c.owners.length ? " (" + c.owners.join(", ") + " 선생님)" : "") + ": " + (c.files.length < c.n ? (c.n - c.files.length) + "명 남음" : "") + asks(c).map(function (f) { return "\n   · " + f.kid + " 사진 바꿔 주세요 (" + f.ask + ")"; }).join(""); }).join("\n") +
-    "\n\n- 아이 한 명에 1장씩 올려 주세요.\n- 사진을 고른 뒤 아이 이름을 꼭 적고 남·여를 눌러 주세요. 파일 이름은 앱이 붙여 줘요.\n- 앱에 있는 '사진 기준'을 꼭 보고 맞춰서 올려 주세요. (얼굴이 선명하고 머리 주변에 여백이 있는 사진)\n- 카톡으로 받은 사진 말고 원본 사진으로 올려 주세요.";
+    "\n\n- 아이 한 명에 1장씩 올려 주세요.\n- 사진을 고른 뒤 아이 이름을 꼭 적고 남·여를 눌러 주세요. 파일 이름은 앱이 붙여 줘요.\n- 앱에 있는 '사진 기준'을 꼭 보고 맞춰서 올려 주세요. (얼굴이 선명하고 예쁘게 웃는 사진, 머리 주변에 여백이 있는 사진)\n- 카톡으로 받은 사진 말고 원본 사진으로 올려 주세요.";
 }
 function tell() {
   $pop.innerHTML = '<div class="dlg"><div class="card"><h2>알림 문구</h2><p class="muted">아직 덜 올린 반만 모았어요. 복사해서 카톡에 붙여 넣으세요.</p><textarea id="tt" rows="15" aria-label="알림 문구">' + esc(tellText() || "모두 다 올렸어요.") + '</textarea><div class="row"><button class="btn" id="cp">복사</button><button class="btn line" id="cx">닫기</button></div></div></div>';
